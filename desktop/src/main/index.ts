@@ -282,7 +282,18 @@ function registerMediaProtocol(): void {
   })
 }
 
+// Only one copy may run: two copies fight over the same cache and saved data (the "disk_cache" errors), and the second one would also grab the projector.
+const isFirstInstance = app.requestSingleInstanceLock()
+if (!isFirstInstance) app.quit()
+
+app.on('second-instance', () => {
+  if (!operatorWindow || operatorWindow.isDestroyed()) return
+  if (operatorWindow.isMinimized()) operatorWindow.restore()
+  operatorWindow.focus()
+})
+
 void app.whenReady().then(() => {
+  if (!isFirstInstance) return
   mediaStore = createMediaStore(join(app.getPath('userData'), 'media'))
   bibleStore = createBibleStore(join(app.getPath('userData'), 'bibles'))
   registerMediaProtocol()

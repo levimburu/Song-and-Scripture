@@ -112,6 +112,12 @@ function createOperatorWindow(): void {
     webPreferences: webPreferences()
   })
   lockNavigation(operatorWindow)
+  // Say why in the terminal when the window ends up blank.
+  operatorWindow.webContents.on('did-fail-load', (_event, code, description, url) => console.error(`[window] failed to load ${url}: ${description} (${code})`))
+  operatorWindow.webContents.on('render-process-gone', (_event, details) => console.error(`[window] renderer stopped: ${details.reason}`))
+  operatorWindow.webContents.on('console-message', (event) => {
+    if (event.level === 'error') console.error(`[window] ${event.message}`)
+  })
   operatorWindow.once('ready-to-show', () => operatorWindow?.show())
   operatorWindow.on('closed', () => {
     operatorWindow = null
@@ -281,6 +287,22 @@ function registerMediaProtocol(): void {
     return net.fetch(file, { headers: request.headers, bypassCustomProtocolHandlers: true })
   })
 }
+
+// Blank window on some Windows laptops: a damaged cache or a graphics driver that cannot draw the window.
+// The cache lives in a temporary folder (nothing in it is worth keeping), and software drawing can be forced
+// with the environment variable SAS_NO_GPU=1 or the argument --no-gpu. If the graphics process crashes, we restart that way by ourselves.
+const forceSoftware = process.env['SAS_NO_GPU'] === '1' || process.argv.includes('--no-gpu')
+if (forceSoftware) app.disableHardwareAcceleration()
+app.commandLine.appendSwitch('disk-cache-dir', join(app.getPath('temp'), 'song-and-scripture-cache'))
+app.commandLine.appendSwitch('disable-gpu-shader-disk-cache')
+
+app.on('child-process-gone', (_event, details) => {
+  if (details.type === 'GPU' && !forceSoftware && details.reason !== 'clean-exit') {
+    console.error(`[app] graphics process stopped (${details.reason}); restarting with software drawing`)
+    app.relaunch({ args: process.argv.slice(1).concat('--no-gpu') })
+    app.exit(0)
+  }
+})
 
 // Only one copy may run: two copies fight over the same cache and saved data (the "disk_cache" errors), and the second one would also grab the projector.
 const isFirstInstance = app.requestSingleInstanceLock()

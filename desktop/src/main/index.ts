@@ -218,7 +218,10 @@ function isMediaStatus(value: unknown): value is MediaStatus {
 function registerIpc(): void {
   // Play, pause, seek and volume go from the operator window to the projector; the video's position comes back.
   ipcMain.on(IPC.mediaControl, (_event, command: unknown) => {
-    if (isMediaCommand(command) && outputWindow && !outputWindow.isDestroyed()) outputWindow.webContents.send(IPC.mediaControl, command)
+    if (!isMediaCommand(command)) return
+    // With no projector window open, the operator's own Live pane is the player.
+    const target = outputWindow && !outputWindow.isDestroyed() ? outputWindow : operatorWindow
+    if (target && !target.isDestroyed()) target.webContents.send(IPC.mediaControl, command)
   })
   ipcMain.on(IPC.mediaStatus, (_event, status: unknown) => {
     if (isMediaStatus(status) && operatorWindow && !operatorWindow.isDestroyed()) operatorWindow.webContents.send(IPC.mediaStatus, status)

@@ -250,9 +250,11 @@ interface LiveProps {
   /** Where the video on the projector is, when a clip is showing. */
   clip: MediaStatus | null
   onClip: (command: MediaCommand) => void
+  /** True when no projector window is open: this pane plays the video itself, with sound, so it is never silent and still. */
+  plays: boolean
 }
 
-export function LivePane({ title, slides, index, output, onGoto, clip, onClip }: LiveProps): React.JSX.Element {
+export function LivePane({ title, slides, index, output, onGoto, clip, onClip, plays }: LiveProps): React.JSX.Element {
   const isLive = title !== null && output.mode === 'slide'
   const listRef = useRef<HTMLUListElement>(null)
   // Keep the current screen in view as the arrow keys move through a long list.
@@ -266,7 +268,7 @@ export function LivePane({ title, slides, index, output, onGoto, clip, onClip }:
         <span className={`live-badge${isLive ? ' on' : ''}`}>{isLive ? 'LIVE' : output.mode.toUpperCase()}</span>
       </header>
       <div className="screen-frame live-frame">
-        <SlideView output={output} animate />
+        <SlideView output={output} animate control={plays} />
       </div>
       {clip && <ClipBar status={clip} send={onClip} />}
       <div className="live-title">{title ?? 'Nothing live'}</div>

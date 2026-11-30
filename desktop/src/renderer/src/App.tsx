@@ -293,6 +293,7 @@ export function App(): React.JSX.Element {
           onGoto={(index) => dispatch({ type: 'liveGoto', index })}
           clip={clip}
           onClip={window.api.mediaControl}
+          plays={!display.outputOpen}
         />
       </main>
 

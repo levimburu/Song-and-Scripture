@@ -173,6 +173,10 @@ export function SlideView({ output, compact = false, animate = false, control = 
       : null
   const isClip = bg?.clip === true && bg.kind === 'video'
   useClipControl(videoRef, control && isClip, bg?.url)
+  // A pane that is not the player (the projector is open) shows the clip as a still picture.
+  useEffect(() => {
+    if (isClip && !control) videoRef.current?.pause()
+  }, [isClip, control, bg?.url])
   const palette = output.theme === 'light' ? 'screen-light' : 'screen-dark'
   const showBlack = output.mode === 'black'
 

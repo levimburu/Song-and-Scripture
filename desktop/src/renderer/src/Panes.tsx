@@ -270,7 +270,7 @@ export function LivePane({ title, slides, index, output, onGoto, clip, onClip, p
       <div className="screen-frame live-frame">
         <SlideView output={output} animate control={plays} />
       </div>
-      {clip && <ClipBar status={clip} send={onClip} />}
+      {clip && <ClipBar status={clip} send={onClip} url={output.background?.clip ? output.background.url : null} />}
       <div className="live-title">{title ?? 'Nothing live'}</div>
       <ul className="live-sections" ref={listRef}>
         {slides.map((s, i) => (

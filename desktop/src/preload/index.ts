@@ -1,6 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import { IPC } from '../shared/ipc'
-import type { Api, BibleFileContents, DisplayInfo, MediaFile, OutputState } from '../shared/types'
+import type { Api, BibleFileContents, DisplayInfo, MediaCommand, MediaFile, MediaStatus, OutputState } from '../shared/types'
 
 function subscribe<T>(channel: string, callback: (value: T) => void): () => void {
   const handler = (_event: unknown, value: T): void => callback(value)
@@ -23,7 +23,11 @@ const api: Api = {
   pickBibleFile: () => ipcRenderer.invoke(IPC.pickBibleFile) as Promise<BibleFileContents | null>,
   listBibles: () => ipcRenderer.invoke(IPC.listBibles) as Promise<unknown[]>,
   saveBible: (bible) => ipcRenderer.invoke(IPC.saveBible, bible) as Promise<string | null>,
-  removeBible: (version) => ipcRenderer.invoke(IPC.removeBible, version) as Promise<void>
+  removeBible: (version) => ipcRenderer.invoke(IPC.removeBible, version) as Promise<void>,
+  mediaControl: (command) => ipcRenderer.send(IPC.mediaControl, command),
+  onMediaControl: (callback) => subscribe<MediaCommand>(IPC.mediaControl, callback),
+  sendMediaStatus: (status) => ipcRenderer.send(IPC.mediaStatus, status),
+  onMediaStatus: (callback) => subscribe<MediaStatus>(IPC.mediaStatus, callback)
 }
 
 contextBridge.exposeInMainWorld('api', api)

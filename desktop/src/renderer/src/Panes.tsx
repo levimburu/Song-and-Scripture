@@ -14,10 +14,11 @@ import {
   IconVideo
 } from '@tabler/icons-react'
 import { useEffect, useRef, useState } from 'react'
-import { DEFAULT_DIM, type ItemType, type OutputBackground, type OutputState, type ScheduleItem, type Segment, type Slide, type SlotHint, type Theme } from '../../shared/types'
+import { DEFAULT_DIM, type ItemType, type MediaCommand, type MediaStatus, type OutputBackground, type OutputState, type ScheduleItem, type Segment, type Slide, type SlotHint, type Theme } from '../../shared/types'
 import { stripMarkup } from '../../shared/markup'
 import { groupItems, openSlots, slotLabel } from '../../shared/plan'
 import { DEFAULT_STYLE, type DisplayStyle } from '../../shared/style'
+import { ClipBar } from './ClipBar'
 import { SlideView } from './SlideView'
 
 const TYPE_ICONS: Record<ItemType, typeof IconMusic> = {
@@ -246,9 +247,12 @@ interface LiveProps {
   index: number
   output: OutputState
   onGoto: (index: number) => void
+  /** Where the video on the projector is, when a clip is showing. */
+  clip: MediaStatus | null
+  onClip: (command: MediaCommand) => void
 }
 
-export function LivePane({ title, slides, index, output, onGoto }: LiveProps): React.JSX.Element {
+export function LivePane({ title, slides, index, output, onGoto, clip, onClip }: LiveProps): React.JSX.Element {
   const isLive = title !== null && output.mode === 'slide'
   const listRef = useRef<HTMLUListElement>(null)
   // Keep the current screen in view as the arrow keys move through a long list.
@@ -264,6 +268,7 @@ export function LivePane({ title, slides, index, output, onGoto }: LiveProps): R
       <div className="screen-frame live-frame">
         <SlideView output={output} animate />
       </div>
+      {clip && <ClipBar status={clip} send={onClip} />}
       <div className="live-title">{title ?? 'Nothing live'}</div>
       <ul className="live-sections" ref={listRef}>
         {slides.map((s, i) => (

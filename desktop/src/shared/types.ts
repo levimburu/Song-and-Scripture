@@ -51,6 +51,33 @@ export interface MediaFile {
 export interface OutputBackground {
   kind: MediaKind
   url: string
+  /** A video shown as the content itself (a clip): it plays once, with sound, and the operator controls it. */
+  clip?: boolean
+}
+
+/** What the operator can ask the projector's video to do. */
+export type MediaCommand =
+  | { action: 'toggle' }
+  | { action: 'play' }
+  | { action: 'pause' }
+  | { action: 'restart' }
+  | { action: 'seek'; time: number }
+  | { action: 'skip'; delta: number }
+  | { action: 'volume'; value: number }
+  | { action: 'mute'; muted: boolean }
+
+/** How the projector's video is doing, sent back to the operator a few times a second. */
+export interface MediaStatus {
+  /** False when no clip is on the projector. */
+  active: boolean
+  playing: boolean
+  ended: boolean
+  /** Seconds. */
+  time: number
+  duration: number
+  /** 0 to 1. */
+  volume: number
+  muted: boolean
 }
 
 export type OutputMode = 'slide' | 'black' | 'logo' | 'clear'
@@ -103,6 +130,12 @@ export interface Api {
   /** Saves an imported Bible. Resolves to an error message if it is refused, else null. */
   saveBible(bible: unknown): Promise<string | null>
   removeBible(version: string): Promise<void>
+  /** Operator to projector: play, pause, seek, volume. */
+  mediaControl(command: MediaCommand): void
+  onMediaControl(callback: (command: MediaCommand) => void): () => void
+  /** Projector to operator: where the video is. */
+  sendMediaStatus(status: MediaStatus): void
+  onMediaStatus(callback: (status: MediaStatus) => void): () => void
 }
 
 export interface BibleFileContents {

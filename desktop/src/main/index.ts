@@ -7,7 +7,7 @@ import { sanitizeStyle } from '../shared/style'
 import { isMediaUrl, MEDIA_PROTOCOL } from '../shared/media'
 import { createBibleStore, type BibleStore } from './bibleStore'
 import { createMediaStore, type MediaStore } from './mediaStore'
-import { DEFAULT_OUTPUT, type DisplayInfo, type OutputState } from '../shared/types'
+import { DEFAULT_OUTPUT, type DisplayInfo, type MediaCommand, type MediaStatus, type OutputState } from '../shared/types'
 
 // Must run before the app is ready so videos can stream and seek from local files.
 protocol.registerSchemesAsPrivileged([
@@ -48,6 +48,7 @@ function isOutputState(value: unknown): value is OutputState {
     if (typeof state.background !== 'object') return false
     const bg = state.background as Record<string, unknown>
     if ((bg.kind !== 'image' && bg.kind !== 'video') || !isMediaUrl(bg.url)) return false
+    if (bg.clip !== undefined && typeof bg.clip !== 'boolean') return false
   }
   if (state.slide !== null) {
     if (typeof state.slide !== 'object') return false
@@ -62,7 +63,9 @@ function webPreferences(): Electron.WebPreferences {
     preload: join(__dirname, '../preload/index.js'),
     contextIsolation: true,
     nodeIntegration: false,
-    sandbox: true
+    sandbox: true,
+    // The projector window has nobody clicking in it, so videos with sound must be allowed to start by themselves.
+    autoplayPolicy: 'no-user-gesture-required'
   }
 }
 
@@ -187,7 +190,40 @@ function openOutput(): void {
   broadcastDisplayInfo()
 }
 
+const COMMANDS = new Set(['toggle', 'play', 'pause', 'restart', 'seek', 'skip', 'volume', 'mute'])
+
+function isMediaCommand(value: unknown): value is MediaCommand {
+  if (typeof value !== 'object' || value === null) return false
+  const v = value as Record<string, unknown>
+  if (typeof v.action !== 'string' || !COMMANDS.has(v.action)) return false
+  if (v.action === 'seek') return typeof v.time === 'number' && Number.isFinite(v.time)
+  if (v.action === 'skip') return typeof v.delta === 'number' && Number.isFinite(v.delta)
+  if (v.action === 'volume') return typeof v.value === 'number' && Number.isFinite(v.value)
+  if (v.action === 'mute') return typeof v.muted === 'boolean'
+  return true
+}
+
+function isMediaStatus(value: unknown): value is MediaStatus {
+  if (typeof value !== 'object' || value === null) return false
+  const v = value as Record<string, unknown>
+  return (
+    typeof v.active === 'boolean' &&
+    typeof v.playing === 'boolean' &&
+    typeof v.ended === 'boolean' &&
+    typeof v.muted === 'boolean' &&
+    ['time', 'duration', 'volume'].every((key) => typeof v[key] === 'number' && Number.isFinite(v[key]))
+  )
+}
+
 function registerIpc(): void {
+  // Play, pause, seek and volume go from the operator window to the projector; the video's position comes back.
+  ipcMain.on(IPC.mediaControl, (_event, command: unknown) => {
+    if (isMediaCommand(command) && outputWindow && !outputWindow.isDestroyed()) outputWindow.webContents.send(IPC.mediaControl, command)
+  })
+  ipcMain.on(IPC.mediaStatus, (_event, status: unknown) => {
+    if (isMediaStatus(status) && operatorWindow && !operatorWindow.isDestroyed()) operatorWindow.webContents.send(IPC.mediaStatus, status)
+  })
+
   ipcMain.on(IPC.setOutput, (_event, state: unknown) => {
     if (!isOutputState(state)) return
     const clean: OutputState = { ...state, style: sanitizeStyle((state as { style?: unknown }).style) }

@@ -26,6 +26,8 @@ export interface LiveSelection {
   index: number
   /** Resolved when the item went live: a media id or null for none. */
   background: string | null
+  /** A video clip shown on its own (from the Media tab): it plays with sound and has controls. */
+  clip?: boolean
 }
 
 export interface AppState {
@@ -200,7 +202,8 @@ export function reducer(state: AppState, action: Action): AppState {
           title: item.title,
           slides: item.slides,
           index: clamp(state.previewIndex, item.slides.length),
-          background: effectiveBackground(item, state.defaultBackground)
+          background: effectiveBackground(item, state.defaultBackground),
+          ...(isClip(item) ? { clip: true } : {})
         }
       }
     }
@@ -225,7 +228,8 @@ export function reducer(state: AppState, action: Action): AppState {
           title: item.title,
           slides: item.slides,
           index: clamp(action.index ?? 0, item.slides.length),
-          background: effectiveBackground(item, state.defaultBackground)
+          background: effectiveBackground(item, state.defaultBackground),
+          ...(isClip(item) ? { clip: true } : {})
         }
       }
     }
@@ -378,16 +382,27 @@ export function reducer(state: AppState, action: Action): AppState {
   }
 }
 
+/** A video the operator put up on its own, as opposed to a looping video behind words. */
+function isClip(item: ScheduleItem): boolean {
+  return item.type === 'video' && typeof item.background === 'string'
+}
+
 export function deriveOutput(state: AppState): OutputState {
   const slide = state.live ? (state.live.slides[state.live.index] ?? null) : null
   const mode: OutputMode = state.mode === 'slide' && slide === null ? 'clear' : state.mode
+  // A clip plays only while it is the thing on the screen. Hide it and the screen goes back to the plain background.
+  const clipLive = state.live?.clip === true && state.mode === 'slide'
+  const id = state.live && (state.live.clip !== true || clipLive) ? state.live.background : state.defaultBackground
+  const resolved = resolveBackground(id, state.media)
+  const clip = clipLive && resolved?.kind === 'video'
+  const background = clip && resolved ? { ...resolved, clip: true } : resolved
   return {
     mode,
     slide,
     theme: state.outputTheme,
     alert: state.alert,
-    background: resolveBackground(state.live ? state.live.background : state.defaultBackground, state.media),
-    dim: state.dim,
+    background: background,
+    dim: clip ? 0 : state.dim,
     style: state.style
   }
 }

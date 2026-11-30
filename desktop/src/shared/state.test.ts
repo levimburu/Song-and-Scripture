@@ -382,3 +382,33 @@ describe('staging in the preview', () => {
     expect(state.staged).toBeNull()
   })
 })
+
+describe('video clips', () => {
+  const clipFile: MediaFile = { id: 'm1', name: 'Testimony', kind: 'video', file: 'a.mp4', size: 10 }
+  const loopFile: MediaFile = { id: 'm2', name: 'Loop', kind: 'video', file: 'b.mp4', size: 10 }
+
+  it('marks a video shown on its own as a clip, with no dimming', () => {
+    let state = reducer(freshState(), { type: 'setMedia', media: [clipFile] })
+    state = reducer(state, { type: 'setDim', dim: 50 })
+    state = reducer(state, { type: 'showNow', item: itemFromMedia(clipFile) })
+    const out = deriveOutput(state)
+    expect(out.background).toEqual({ kind: 'video', url: expect.any(String), clip: true })
+    expect(out.dim).toBe(0)
+  })
+
+  it('goes back to the plain background when the clip is hidden', () => {
+    let state = reducer(freshState(), { type: 'setMedia', media: [clipFile] })
+    state = reducer(state, { type: 'showNow', item: itemFromMedia(clipFile) })
+    state = reducer(state, { type: 'setMode', mode: 'clear' })
+    expect(deriveOutput(state).background).toBeNull()
+  })
+
+  it('does not treat a looping video behind words as a clip', () => {
+    let state = reducer(freshState(), { type: 'setMedia', media: [loopFile] })
+    const song = itemFromSong('Song', 'Line one', undefined, loopFile.id)
+    state = reducer(state, { type: 'showNow', item: song })
+    const out = deriveOutput(state)
+    expect(out.background?.kind).toBe('video')
+    expect(out.background?.clip).toBeUndefined()
+  })
+})

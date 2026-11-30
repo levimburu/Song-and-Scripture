@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import type { OutputState } from '../../shared/types'
+import type { MediaCommand, OutputState } from '../../shared/types'
 import './fonts'
 import { parseRuns } from '../../shared/markup'
 
@@ -13,13 +13,92 @@ interface Props {
   compact?: boolean
   /** Play video backgrounds. Only the live pane and the real output do this, to spare slow laptops. */
   animate?: boolean
+  /** Only the real projector window: it plays clips with sound and obeys the operator's play, pause and volume. */
+  control?: boolean
+}
+
+// Sound settings survive from one clip to the next during a service.
+const sound = { volume: 1, muted: false }
+
+/** Plays what the operator asks for and reports back where the video is. */
+function useClipControl(ref: React.RefObject<HTMLVideoElement | null>, on: boolean, src: string | undefined): void {
+  useEffect(() => {
+    const video = ref.current
+    if (!on || !video) return
+    const report = (active = true): void => {
+      window.api.sendMediaStatus({
+        active,
+        playing: !video.paused && !video.ended,
+        ended: video.ended,
+        time: Number.isFinite(video.currentTime) ? video.currentTime : 0,
+        duration: Number.isFinite(video.duration) ? video.duration : 0,
+        volume: video.volume,
+        muted: video.muted
+      })
+    }
+    video.volume = sound.volume
+    video.muted = sound.muted
+    const apply = (command: MediaCommand): void => {
+      switch (command.action) {
+        case 'toggle':
+          if (video.ended) video.currentTime = 0
+          if (video.paused || video.ended) void video.play().catch(() => undefined)
+          else video.pause()
+          break
+        case 'play':
+          if (video.ended) video.currentTime = 0
+          void video.play().catch(() => undefined)
+          break
+        case 'pause':
+          video.pause()
+          break
+        case 'restart':
+          video.currentTime = 0
+          void video.play().catch(() => undefined)
+          break
+        case 'seek':
+          video.currentTime = Math.min(Math.max(command.time, 0), Number.isFinite(video.duration) ? video.duration : command.time)
+          break
+        case 'skip':
+          video.currentTime = Math.min(Math.max(video.currentTime + command.delta, 0), Number.isFinite(video.duration) ? video.duration : video.currentTime + command.delta)
+          break
+        case 'volume':
+          sound.volume = Math.min(Math.max(command.value, 0), 1)
+          video.volume = sound.volume
+          if (sound.volume > 0) {
+            sound.muted = false
+            video.muted = false
+          }
+          break
+        case 'mute':
+          sound.muted = command.muted
+          video.muted = command.muted
+          break
+      }
+      report()
+    }
+    const off = window.api.onMediaControl(apply)
+    const events = ['loadedmetadata', 'timeupdate', 'play', 'pause', 'ended', 'seeked', 'volumechange'] as const
+    const onEvent = (): void => report()
+    for (const name of events) video.addEventListener(name, onEvent)
+    report()
+    // The operator window may open after the video started: answer when asked for the first time too.
+    const timer = window.setInterval(() => report(), 1000)
+    return () => {
+      off()
+      for (const name of events) video.removeEventListener(name, onEvent)
+      window.clearInterval(timer)
+      window.api.sendMediaStatus({ active: false, playing: false, ended: false, time: 0, duration: 0, volume: sound.volume, muted: sound.muted })
+    }
+  }, [ref, on, src])
 }
 
 // A 1920x1080 logical canvas scaled to fit its container, so the preview,
 // live pane and real projector output all lay text out identically.
-export function SlideView({ output, compact = false, animate = false }: Props): React.JSX.Element {
+export function SlideView({ output, compact = false, animate = false, control = false }: Props): React.JSX.Element {
   const hostRef = useRef<HTMLDivElement>(null)
   const textRef = useRef<HTMLDivElement>(null)
+  const videoRef = useRef<HTMLVideoElement>(null)
   const [scale, setScale] = useState(1)
   const [failedUrl, setFailedUrl] = useState<string | null>(null)
   // Fonts load after the first paint. Fitting against the fallback font gives text that overflows once the real one arrives.
@@ -92,6 +171,8 @@ export function SlideView({ output, compact = false, animate = false }: Props): 
     (output.mode === 'slide' || output.mode === 'clear') && output.background && output.background.url !== failedUrl
       ? output.background
       : null
+  const isClip = bg?.clip === true && bg.kind === 'video'
+  useClipControl(videoRef, control && isClip, bg?.url)
   const palette = output.theme === 'light' ? 'screen-light' : 'screen-dark'
   const showBlack = output.mode === 'black'
 
@@ -106,9 +187,21 @@ export function SlideView({ output, compact = false, animate = false }: Props): 
             {bg.kind === 'image' ? (
               <img src={bg.url} alt="" onError={() => setFailedUrl(bg.url)} />
             ) : compact ? null : (
-              <video src={bg.url} autoPlay={animate} loop muted playsInline preload="metadata" onError={() => setFailedUrl(bg.url)} />
+              <video
+                ref={videoRef}
+                key={bg.url}
+                className={isClip ? 'clip' : undefined}
+                src={bg.url}
+                // A clip plays once with sound, and only on the projector. Elsewhere it shows a still picture. A background video loops silently.
+                autoPlay={isClip ? control : animate}
+                loop={!isClip}
+                muted={!(isClip && control)}
+                playsInline
+                preload={isClip ? 'auto' : 'metadata'}
+                onError={() => setFailedUrl(bg.url)}
+              />
             )}
-            <div className="screen-dim" style={{ opacity: output.dim / 100 }} />
+            {!isClip && <div className="screen-dim" style={{ opacity: output.dim / 100 }} />}
           </div>
         )}
         {output.mode === 'logo' && <div className="screen-logo">Song and Scripture</div>}

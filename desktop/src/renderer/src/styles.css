@@ -374,3 +374,12 @@ select.mini.wide { min-width: 200px; }
 
 .format-bar .btn { white-space: nowrap; padding-left: 6px; padding-right: 6px; }
 .fmt-o, .fmt-o.on { color: transparent; -webkit-text-stroke: 1px var(--text); }
+
+.screen-bg video.clip { object-fit: contain; background: #000; }
+
+.clipbar { display: grid; gap: 6px; padding: 8px 10px; margin: 6px 0; background: var(--panel); border: 1px solid var(--border); border-radius: 8px; }
+.clip-row { display: flex; align-items: center; gap: 6px; }
+.clip-time { color: var(--text-2); font-variant-numeric: tabular-nums; padding-left: 4px; }
+.clip-seek { width: 100%; accent-color: var(--blue); }
+.clip-volume { width: 90px; accent-color: var(--blue); }
+.btn.small.on { background: var(--select); border-color: var(--blue); color: var(--select-text); }

@@ -9,7 +9,7 @@ import {
   IconSquareFilled,
   IconSun
 } from '@tabler/icons-react'
-import { useEffect, useMemo, useReducer, useState } from 'react'
+import { useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import {
   backgroundMissing,
   clampDim,
@@ -22,7 +22,7 @@ import {
   type Persisted
 } from '../../shared/state'
 import { isScheduleItems, isSegments } from '../../shared/validate'
-import type { DisplayInfo, OutputMode, Theme } from '../../shared/types'
+import type { DisplayInfo, MediaStatus, OutputMode, Theme } from '../../shared/types'
 import { installedVersions, registerBible, unregisterBible } from '../../shared/bible'
 import type { BibleFileContents } from '../../shared/types'
 import { isBibleText } from '../../shared/validate'
@@ -124,6 +124,16 @@ export function App(): React.JSX.Element {
     void window.api.listMedia().then((media) => dispatch({ type: 'setMedia', media }))
   }, [])
 
+  // Where the video on the projector is. Null when no clip is showing.
+  const [clip, setClip] = useState<MediaStatus | null>(null)
+  const clipOn = useRef(false)
+  useEffect(() => {
+    return window.api.onMediaStatus((status) => {
+      clipOn.current = status.active
+      setClip(status.active ? status : null)
+    })
+  }, [])
+
   useEffect(() => {
     void window.api.getDisplayInfo().then(setDisplay)
     return window.api.onDisplayInfo(setDisplay)
@@ -141,6 +151,12 @@ export function App(): React.JSX.Element {
         return
       }
       if (isTyping(event.target) || event.ctrlKey || event.metaKey || event.altKey) return
+      // While a video is showing, Space plays and pauses it instead of stepping to the next screen.
+      if (key === ' ' && clipOn.current) {
+        window.api.mediaControl({ action: 'toggle' })
+        event.preventDefault()
+        return
+      }
       if (key === 'arrowright' || key === 'arrowdown' || key === ' ' || key === 'pagedown') dispatch({ type: 'liveStep', delta: 1 })
       else if (key === 'arrowleft' || key === 'arrowup' || key === 'pageup') dispatch({ type: 'liveStep', delta: -1 })
       else if (key === 'enter') dispatch({ type: 'goLive' })
@@ -275,6 +291,8 @@ export function App(): React.JSX.Element {
           index={state.live?.index ?? 0}
           output={output}
           onGoto={(index) => dispatch({ type: 'liveGoto', index })}
+          clip={clip}
+          onClip={window.api.mediaControl}
         />
       </main>
 

@@ -15,7 +15,7 @@ function OutputApp(): React.JSX.Element {
 
   return (
     <div className="output-root">
-      <SlideView output={state} animate />
+      <SlideView output={state} animate control />
     </div>
   )
 }

@@ -11,5 +11,7 @@ export const IPC = {
   pickBibleFile: 'bible:pick',
   listBibles: 'bible:list',
   saveBible: 'bible:save',
-  removeBible: 'bible:remove'
+  removeBible: 'bible:remove',
+  mediaControl: 'media:control',
+  mediaStatus: 'media:status'
 } as const

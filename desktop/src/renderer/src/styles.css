@@ -161,6 +161,22 @@ button, input { font: inherit; color: inherit; }
 .media-size.warn { color: var(--warn); }
 .media-actions { display: flex; gap: 4px; padding: 6px 8px 8px; }
 .media-actions .btn { flex: 1; padding: 0 4px; justify-content: center; white-space: nowrap; }
+/* Small icons: more per row, names and sizes only */
+.view-small { gap: 8px; }
+.view-small .media-card { width: 120px; }
+.view-small .media-size, .view-small .lbl { display: none; }
+.view-small .media-actions { padding: 4px 6px 6px; gap: 3px; }
+.view-small .media-actions .btn { padding: 0; }
+.view-small .media-tag { font-size: 9px; padding: 0 4px; }
+/* List: one row per file, thumbnail on the left */
+.view-list { flex-direction: column; flex-wrap: nowrap; gap: 4px; }
+.view-list .media-card { width: auto; display: grid; grid-template-columns: 64px minmax(0, 1fr) auto auto; align-items: center; gap: 12px; padding: 4px 8px 4px 4px; }
+.view-list .media-thumb { width: 64px; border-radius: 4px; overflow: hidden; }
+.view-list .media-tag { display: none; }
+.view-list .media-meta { padding: 0; font-size: 13px; }
+.view-list .media-size { padding: 0; white-space: nowrap; }
+.view-list .media-actions { padding: 0; }
+.view-list .media-actions .btn { flex: none; padding: 0 10px; }
 
 /* Bible picker and import dialog */
 .bible-row { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; }

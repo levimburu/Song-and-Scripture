@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain, net, powerSaveBlocker, protocol, screen } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, nativeImage, net, powerSaveBlocker, protocol, screen } from 'electron'
 import { readFile, stat } from 'node:fs/promises'
 import { basename, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -26,6 +26,11 @@ function decodeText(buffer: Buffer): string {
     return new TextDecoder('windows-1252').decode(buffer)
   }
 }
+// The app icon: a black cross on white. icon-dark-512.png (white cross on black) is kept beside it in resources/.
+function appIcon(): Electron.NativeImage {
+  return nativeImage.createFromPath(join(app.getAppPath(), 'resources', 'icon-light-512.png'))
+}
+
 let operatorWindow: BrowserWindow | null = null
 let outputWindow: BrowserWindow | null = null
 let outputOnSecondary = false
@@ -111,6 +116,7 @@ function createOperatorWindow(): void {
     show: false,
     autoHideMenuBar: true,
     backgroundColor: '#0A0A0A',
+    icon: appIcon(),
     title: 'Song and Scripture',
     webPreferences: webPreferences()
   })
@@ -138,6 +144,7 @@ function openOutput(): void {
     show: false,
     autoHideMenuBar: true,
     backgroundColor: '#000000',
+    icon: appIcon(),
     title: 'Song and Scripture output',
     webPreferences: webPreferences()
   }
@@ -357,6 +364,7 @@ void app.whenReady().then(() => {
   if (!isFirstInstance) return
   mediaStore = createMediaStore(join(app.getPath('userData'), 'media'))
   bibleStore = createBibleStore(join(app.getPath('userData'), 'bibles'))
+  if (process.platform === 'darwin') app.dock?.setIcon(appIcon())
   registerMediaProtocol()
   registerIpc()
   registerScreenEvents()

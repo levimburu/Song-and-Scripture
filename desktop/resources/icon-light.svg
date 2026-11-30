@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <title>Song and Scripture app icon</title>
+  <rect width="1024" height="1024" rx="190" fill="#FFFFFF"/>
+  <g transform="translate(-40,-44.8) scale(1.6)" fill="#0A0A0A">
+    <rect x="316" y="146" width="64" height="432" rx="6"/>
+    <rect x="207" y="245" width="283" height="63" rx="6"/>
+    <path d="M130,445 C145,498 318,520 432,452 C512,404 552,326 548,228 C546,318 506,380 432,420 C328,472 166,478 130,445 Z" stroke="#FFFFFF" stroke-width="9" stroke-linejoin="round" paint-order="stroke"/>
+  </g>
+</svg>

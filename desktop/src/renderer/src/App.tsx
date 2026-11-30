@@ -27,7 +27,8 @@ import { installedVersions, registerBible, unregisterBible } from '../../shared/
 import type { BibleFileContents } from '../../shared/types'
 import { isBibleText } from '../../shared/validate'
 import { BibleImportDialog } from './BibleImportDialog'
-import logo from './assets/logo.png'
+import logoLight from './assets/logo.png'
+import logoDark from './assets/logo-dark.png'
 import { LivePane, PreviewPane, SchedulePane } from './Panes'
 import { Tray } from './Tray'
 import { BackgroundMenu } from './BackgroundPicker'
@@ -210,7 +211,7 @@ export function App(): React.JSX.Element {
     <div className={`app${trayExpanded ? ' tray-expanded' : ''}`}>
       <header className="toolbar">
         <div className="brand">
-          <img src={logo} alt="" width={28} height={28} />
+          <img src={state.theme === 'light' ? logoDark : logoLight} alt="" width={28} height={28} />
           Song and Scripture
         </div>
         <div className="toolbar-actions">

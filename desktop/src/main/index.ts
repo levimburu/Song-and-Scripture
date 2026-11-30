@@ -114,8 +114,8 @@ let splashShownAt = 0
 
 function showSplash(): void {
   splash = new BrowserWindow({
-    width: 460,
-    height: 300,
+    width: 880,
+    height: 500,
     frame: false,
     resizable: false,
     movable: false,

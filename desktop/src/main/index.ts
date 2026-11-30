@@ -107,6 +107,53 @@ function broadcastDisplayInfo(): void {
   }
 }
 
+// A small window with the logo while the app loads, so the church sees something at once, as other desktop programs do.
+const SPLASH_MIN_MS = 1800
+let splash: BrowserWindow | null = null
+let splashShownAt = 0
+
+function showSplash(): void {
+  splash = new BrowserWindow({
+    width: 460,
+    height: 300,
+    frame: false,
+    resizable: false,
+    movable: false,
+    minimizable: false,
+    maximizable: false,
+    fullscreenable: false,
+    skipTaskbar: true,
+    alwaysOnTop: true,
+    center: true,
+    show: false,
+    backgroundColor: '#0A0A0A',
+    icon: appIcon(),
+    title: 'Song and Scripture',
+    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true }
+  })
+  splash.once('ready-to-show', () => {
+    splashShownAt = Date.now()
+    splash?.show()
+  })
+  splash.on('closed', () => {
+    splash = null
+  })
+  void splash.loadFile(join(app.getAppPath(), 'resources', 'splash.html'))
+}
+
+function closeSplash(): void {
+  if (splash && !splash.isDestroyed()) splash.close()
+}
+
+/** Shows the main window once the splash has been up long enough to be seen. */
+function revealOperator(): void {
+  const wait = splash ? Math.max(0, SPLASH_MIN_MS - (Date.now() - splashShownAt)) : 0
+  setTimeout(() => {
+    if (operatorWindow && !operatorWindow.isDestroyed()) operatorWindow.show()
+    closeSplash()
+  }, wait)
+}
+
 function createOperatorWindow(): void {
   operatorWindow = new BrowserWindow({
     width: 1360,
@@ -127,7 +174,9 @@ function createOperatorWindow(): void {
   operatorWindow.webContents.on('console-message', (event) => {
     if (event.level === 'error') console.error(`[window] ${event.message}`)
   })
-  operatorWindow.once('ready-to-show', () => operatorWindow?.show())
+  operatorWindow.once('ready-to-show', revealOperator)
+  // If the main window never gets ready, do not leave the splash hanging.
+  setTimeout(closeSplash, 15000)
   operatorWindow.on('closed', () => {
     operatorWindow = null
     outputWindow?.close()
@@ -369,6 +418,7 @@ void app.whenReady().then(() => {
   registerIpc()
   registerScreenEvents()
   createOperatorWindow()
+  showSplash()
   // A projector already plugged in at start: open the output on it without a click.
   if (findSecondaryDisplay() !== null) {
     wantOutput = true

@@ -438,7 +438,9 @@ select.mini.wide { min-width: 200px; }
 .logo-split > .btn:first-child { border-top-right-radius: 0; border-bottom-right-radius: 0; }
 .logo-split > .btn:last-child { border-top-left-radius: 0; border-bottom-left-radius: 0; margin-left: -1px; padding: 0 8px; }
 
-/* Scripture pickers: bold labels and buttons; what is typed or chosen stays regular. */
-.bible-row label { font-weight: 700; }
-.bible-row label input, .bible-row label select { font-weight: 400; }
-.bible-row .btn { font-weight: 700; }
+/* Scripture pickers: labels, chosen values and buttons are bold and full strength, not faint. */
+.bible-row label { font-weight: 700; color: var(--text); font-size: 12px; }
+.bible-row label input, .bible-row label select, .bible-row input.pick, .bible-row select { font-weight: 700; color: var(--text); opacity: 1; }
+.bible-row input::placeholder { font-weight: 700; color: var(--text-2); opacity: 1; }
+.bible-row .btn { font-weight: 700; color: var(--text); }
+.bible-row .pick-arrow { color: var(--text); }

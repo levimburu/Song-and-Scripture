@@ -411,7 +411,7 @@ function Scriptures({
             onChange={onBookChange}
             onKeyDown={(e) => onFieldKey(e, 'book')}
             onFocus={(e) => e.currentTarget.select()}
-            placeholder="Gen"
+            placeholder={bookLabelFor('Genesis', version).slice(0, 3)}
             aria-label="Book"
             autoComplete="off"
             autoFocus

@@ -250,6 +250,21 @@ export interface BibleText {
   bookLabels?: Record<string, string>
 }
 
+/** Versions that ship inside the app and work with no internet. */
+export const BUILT_IN_BIBLES: readonly string[] = ['KJV', 'WEB', 'NENO']
+
+/** The copyright line each built-in Bible must show. */
+const CREDITS: Record<string, string> = {
+  KJV: 'King James Version. Public domain.',
+  WEB: 'World English Bible. Public domain.',
+  NENO:
+    'Biblica® Open Kiswahili Contemporary Version (Neno), © 1984, 1989, 2009, 2015 Biblica, Inc. Used under the Creative Commons Attribution-ShareAlike 4.0 licence. Original work freely available at www.biblica.com and open.bible.'
+}
+
+export function creditFor(version: string): string | null {
+  return CREDITS[version] ?? null
+}
+
 const installed = new Map<string, BibleText>()
 
 export function registerBible(bible: BibleText): void {

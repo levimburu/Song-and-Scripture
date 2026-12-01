@@ -4,7 +4,7 @@ import type { BibleText } from '../shared/bible'
 import { VERSION_PATTERN } from '../shared/bibleImport'
 import { isBibleText } from '../shared/validate'
 
-export const BUILT_IN_VERSIONS: ReadonlySet<string> = new Set(['KJV'])
+export const BUILT_IN_VERSIONS: ReadonlySet<string> = new Set(['KJV', 'WEB', 'NENO'])
 
 export interface BibleStore {
   list(): Promise<BibleText[]>

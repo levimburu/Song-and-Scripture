@@ -1,8 +1,10 @@
 import { IconArrowsMaximize, IconArrowsMinimize, IconPlayerPlayFilled, IconPlus, IconSearch } from '@tabler/icons-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
+  BUILT_IN_BIBLES,
   chapterCountFor,
   completeBook,
+  creditFor,
   formatReference,
   lookupPassage,
   parseReference,
@@ -340,8 +342,9 @@ function Scriptures({
           />
         </label>
         <button className="btn small" onClick={onAddBible}>Add a Bible…</button>
-        {version !== 'KJV' && <button className="btn small" onClick={() => onRemoveBible(version)}>Remove {version}</button>}
+        {!BUILT_IN_BIBLES.includes(version) && <button className="btn small" onClick={() => onRemoveBible(version)}>Remove {version}</button>}
       </div>
+      {creditFor(version) && <div className="bible-credit">{creditFor(version)}</div>}
       <div className="scripture-result">
         <span className={result || hits.length > 0 ? '' : 'muted'}>{note}</span>
         <span className="scripture-actions">

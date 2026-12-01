@@ -2,11 +2,15 @@ import { Component, StrictMode, type ErrorInfo, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { registerBible } from '../../shared/bible'
 import kjv from '../../shared/data/kjv.json'
+import neno from '../../shared/data/neno.json'
+import web from '../../shared/data/web.json'
 import { App } from './App'
 import './styles.css'
 
-// The King James Version is public domain, so it ships inside the app and works offline.
+// These Bibles are public domain or openly licensed, so they ship inside the app and work offline.
 registerBible(kjv)
+registerBible(web)
+registerBible(neno)
 
 /** A crash while drawing must never leave a blank window: show what went wrong and a way out. */
 class Safety extends Component<{ children: ReactNode }, { error: Error | null }> {

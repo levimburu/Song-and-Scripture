@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatReference, lookupPassage, parseReference, resolveBook } from './bible'
+import { completeBook, creditFor, formatReference, lookupPassage, parseReference, resolveBook } from './bible'
 import kjv from './data/kjv.json'
 
 describe('resolveBook', () => {
@@ -167,3 +167,20 @@ describe('King James Version data', () => {
 function installedBooks(): string[][][] {
   return Object.values(kjv.books)
 }
+
+describe('built-in Bibles', () => {
+  it('has WEB and Neno ready, with their own book names', () => {
+    const web = lookupPassage({ book: 'John', chapter: 3, verseStart: 16 }, 'WEB')
+    expect(web?.verses[0].text).toMatch(/God so loved the world/)
+    const neno = lookupPassage({ book: 'John', chapter: 3, verseStart: 16 }, 'NENO')
+    expect(neno?.reference).toBe('Yohana 3:16')
+    expect(neno?.verses[0].text).toMatch(/Mungu aliupenda ulimwengu/)
+    expect(completeBook('yoh', 'NENO')?.book).toBe('John')
+  })
+
+  it('shows a credit for each', () => {
+    expect(creditFor('NENO')).toMatch(/Biblica/)
+    expect(creditFor('WEB')).toMatch(/Public domain/)
+    expect(creditFor('NIV')).toBeNull()
+  })
+})

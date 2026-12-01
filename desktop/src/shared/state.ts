@@ -64,6 +64,8 @@ export type Action =
   | { type: 'showNow'; item: ScheduleItem; index?: number; toggle?: boolean }
   | { type: 'stage'; item: ScheduleItem; index?: number }
   | { type: 'liveGoto'; index: number }
+  /** Swaps what is live for the same place in another version (a different Bible), keeping the item and background. */
+  | { type: 'liveReplace'; title: string; slides: Slide[]; index: number }
   | { type: 'liveStep'; delta: number }
   | { type: 'setMode'; mode: OutputMode }
   | { type: 'setTheme'; theme: Theme }
@@ -245,6 +247,13 @@ export function reducer(state: AppState, action: Action): AppState {
         state.live.itemId === item?.id &&
         state.live.index === state.previewIndex
       return showing ? { ...state, mode: 'clear' } : reducer(state, { type: 'goLive' })
+    }
+    case 'liveReplace': {
+      if (!state.live || action.slides.length === 0) return state
+      return {
+        ...state,
+        live: { ...state.live, title: action.title, slides: action.slides, index: clamp(action.index, action.slides.length) }
+      }
     }
     case 'liveGoto': {
       if (!state.live) return state

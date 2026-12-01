@@ -252,9 +252,15 @@ interface LiveProps {
   onClip: (command: MediaCommand) => void
   /** True when no projector window is open: this pane plays the video itself, with sound, so it is never silent and still. */
   plays: boolean
+  /** Set while a scripture is on the screen: lets the operator change to another Bible without losing the place. */
+  scripture?: {
+    version: string
+    versions: { version: string; name: string; available: boolean }[]
+    onVersion: (version: string) => void
+  }
 }
 
-export function LivePane({ title, slides, index, output, onGoto, clip, onClip, plays }: LiveProps): React.JSX.Element {
+export function LivePane({ title, slides, index, output, onGoto, clip, onClip, plays, scripture }: LiveProps): React.JSX.Element {
   const isLive = title !== null && output.mode === 'slide'
   const listRef = useRef<HTMLUListElement>(null)
   // Keep the current screen in view as the arrow keys move through a long list.
@@ -272,6 +278,18 @@ export function LivePane({ title, slides, index, output, onGoto, clip, onClip, p
       </div>
       {clip && <ClipBar status={clip} send={onClip} url={output.background?.clip ? output.background.url : null} />}
       <div className="live-title">{title ?? 'Nothing live'}</div>
+      {scripture && (
+        <label className="live-version">
+          Version
+          <select value={scripture.version} onChange={(e) => scripture.onVersion(e.target.value)} aria-label="Change the Bible version on the screen">
+            {scripture.versions.map((v) => (
+              <option key={v.version} value={v.version} disabled={!v.available}>
+                {v.version} – {v.name}{v.available ? '' : ' (not in this Bible)'}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <ul className="live-sections" ref={listRef}>
         {slides.map((s, i) => (
           <li key={s.id}>

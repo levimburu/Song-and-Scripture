@@ -379,3 +379,16 @@ export function completeBook(typed: string, version = 'KJV'): { book: string; la
   const resolved = resolveBook(typed)
   return resolved && bible?.books[resolved] ? { book: resolved, label: bible?.bookLabels?.[resolved] ?? resolved } : null
 }
+
+export const OLD_TESTAMENT_BOOKS: readonly string[] = BOOK_NAMES.slice(0, 39)
+export const NEW_TESTAMENT_BOOKS: readonly string[] = BOOK_NAMES.slice(39)
+
+/** What a scripture slide on the screen is showing: its book, chapter, verse and version. Null for anything else. */
+export function scriptureOf(slide: { label: string; reference?: string } | undefined): { book: string; chapter: number; verse: number; version: string } | null {
+  if (!slide?.reference) return null
+  const m = /^(.+) (\d+):(\d+) \(([A-Za-z0-9_-]{1,12})\)$/.exec(slide.reference)
+  if (!m) return null
+  const [, label, chapter, verse, version] = m
+  const book = BOOK_NAMES.find((name) => bookLabelFor(name, version) === label)
+  return book ? { book, chapter: Number(chapter), verse: Number(verse), version } : null
+}

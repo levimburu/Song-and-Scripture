@@ -1,7 +1,10 @@
-import { IconArrowsMaximize, IconArrowsMinimize, IconPlayerPlayFilled, IconPlus, IconSearch } from '@tabler/icons-react'
+import { IconArrowsMaximize, IconArrowsMinimize, IconChevronDown, IconPlayerPlayFilled, IconPlus, IconSearch } from '@tabler/icons-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
   BUILT_IN_BIBLES,
+  NEW_TESTAMENT_BOOKS,
+  OLD_TESTAMENT_BOOKS,
+  bookLabelFor,
   chapterCountFor,
   completeBook,
   creditFor,
@@ -116,6 +119,29 @@ function Scriptures({
   const chapterRef = useRef<HTMLInputElement>(null)
   const verseRef = useRef<HTMLInputElement>(null)
   const listRef = useRef<HTMLUListElement>(null)
+  const pickersRef = useRef<HTMLDivElement>(null)
+  // Which drop-down list is open: the books, the chapters of the chosen book, or the verses of the chosen chapter.
+  const [menu, setMenu] = useState<'book' | 'chapter' | 'verse' | null>(null)
+  // Where the open list sits on the screen, so it is never cut off by the edge of the tray or window.
+  const [menuStyle, setMenuStyle] = useState<React.CSSProperties>({})
+  useEffect(() => {
+    if (!menu) return
+    const away = (e: MouseEvent): void => {
+      if (!pickersRef.current?.contains(e.target as Node)) setMenu(null)
+    }
+    const esc = (e: KeyboardEvent): void => {
+      if (e.key === 'Escape') {
+        e.stopPropagation()
+        setMenu(null)
+      }
+    }
+    document.addEventListener('mousedown', away)
+    document.addEventListener('keydown', esc, true)
+    return () => {
+      document.removeEventListener('mousedown', away)
+      document.removeEventListener('keydown', esc, true)
+    }
+  }, [menu])
 
   const current = versions.find((v) => v.version === version)
   const completion = useMemo(() => (skipComplete ? null : completeBook(typed, version)), [typed, version, skipComplete])
@@ -242,6 +268,83 @@ function Scriptures({
   }
 
   const maxChapter = book ? chapterCountFor(book, version) : 0
+  const verseCount = result ? (lookupPassage({ book: result.book, chapter: result.chapter }, version)?.verses.at(-1)?.verse ?? 0) : 0
+
+  function pickBook(name: string): void {
+    useFields()
+    setSkipComplete(true)
+    setTyped(bookLabelFor(name, version))
+    setChapterText('')
+    setVerseText('')
+    setMenu(null)
+    chapterRef.current?.focus()
+  }
+
+  function pickChapter(n: number): void {
+    useFields()
+    setChapterText(String(n))
+    setVerseText('')
+    setMenu(null)
+    verseRef.current?.focus()
+  }
+
+  function pickVerse(n: number): void {
+    useFields()
+    setVerseText(String(n))
+    setMenu(null)
+  }
+
+  const chevron = (which: 'book' | 'chapter' | 'verse', label: string, disabled = false): React.JSX.Element => (
+    <button
+      type="button"
+      className="pick-arrow"
+      aria-label={label}
+      aria-expanded={menu === which}
+      disabled={disabled}
+      onClick={(e) => {
+        if (menu === which) return setMenu(null)
+        const r = e.currentTarget.parentElement?.getBoundingClientRect()
+        if (r) {
+          const below = window.innerHeight - r.bottom - 12
+          const above = r.top - 12
+          const left = Math.max(8, Math.min(r.left, window.innerWidth - 340))
+          setMenuStyle(
+            below >= 220 || below >= above
+              ? { position: 'fixed', left, top: r.bottom + 4, maxHeight: Math.max(160, below) }
+              : { position: 'fixed', left, bottom: window.innerHeight - r.top + 4, maxHeight: Math.max(160, above) }
+          )
+        }
+        setMenu(which)
+      }}
+    >
+      <IconChevronDown size={16} />
+    </button>
+  )
+
+  const bookGroup = (title: string, names: readonly string[]): React.JSX.Element => (
+    <div className="pick-group">
+      <div className="pick-group-title">{title}</div>
+      <div className="pick-grid books">
+        {names
+          .filter((name) => chapterCountFor(name, version) > 0)
+          .map((name) => (
+            <button type="button" key={name} className={`pick-item${name === book ? ' on' : ''}`} onClick={() => pickBook(name)}>
+              {bookLabelFor(name, version)}
+            </button>
+          ))}
+      </div>
+    </div>
+  )
+
+  const numberGrid = (count: number, chosen: number, onPick: (n: number) => void): React.JSX.Element => (
+    <div className="pick-grid nums">
+      {Array.from({ length: count }, (_, i) => i + 1).map((n) => (
+        <button type="button" key={n} className={`pick-item${n === chosen ? ' on' : ''}`} onClick={() => onPick(n)}>
+          {n}
+        </button>
+      ))}
+    </div>
+  )
   let note = 'Type the first letters of a book, then the chapter, then the verse. Enter shows it.'
   if (text.trim() !== '') {
     if (freeRef && !result) note = `${formatReference(freeRef)} was not found in ${current?.name ?? version}.`
@@ -256,7 +359,7 @@ function Scriptures({
 
   return (
     <div className="tray-split">
-      <div className="bible-row">
+      <div className="bible-row" ref={pickersRef}>
         <label>
           Version
           <select value={version} onChange={(e) => onVersion(e.target.value)} aria-label="Bible version">
@@ -269,6 +372,7 @@ function Scriptures({
         </label>
         <label>
           Book
+          <span className="pick-wrap">
           <input
             ref={bookRef}
             className="pick book"
@@ -282,9 +386,18 @@ function Scriptures({
             autoFocus
             data-autofocus
           />
+          {chevron('book', 'Show all books')}
+          {menu === 'book' && (
+            <div className="pick-menu books" role="listbox" aria-label="Books" style={menuStyle}>
+              {bookGroup('Old Testament', OLD_TESTAMENT_BOOKS)}
+              {bookGroup('New Testament', NEW_TESTAMENT_BOOKS)}
+            </div>
+          )}
+          </span>
         </label>
         <label>
           Chapter
+          <span className="pick-wrap">
           <input
             ref={chapterRef}
             className="pick num"
@@ -301,9 +414,17 @@ function Scriptures({
             aria-label="Chapter"
             autoComplete="off"
           />
+          {chevron('chapter', 'Show all chapters', maxChapter === 0)}
+          {menu === 'chapter' && maxChapter > 0 && (
+            <div className="pick-menu" role="listbox" aria-label="Chapters" style={menuStyle}>
+              {numberGrid(maxChapter, chapter, pickChapter)}
+            </div>
+          )}
+          </span>
         </label>
         <label>
           Verse
+          <span className="pick-wrap">
           <input
             ref={verseRef}
             className="pick num"
@@ -319,6 +440,13 @@ function Scriptures({
             aria-label="Verse"
             autoComplete="off"
           />
+          {chevron('verse', 'Show all verses', verseCount === 0)}
+          {menu === 'verse' && verseCount > 0 && (
+            <div className="pick-menu" role="listbox" aria-label="Verses" style={menuStyle}>
+              {numberGrid(verseCount, wanted ?? 0, pickVerse)}
+            </div>
+          )}
+          </span>
         </label>
         <label className="grow">
           Or type a reference / words from a verse

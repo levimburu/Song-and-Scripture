@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { completeBook, creditFor, formatReference, lookupPassage, parseReference, resolveBook } from './bible'
+import { completeBook, creditFor, NEW_TESTAMENT_BOOKS, OLD_TESTAMENT_BOOKS, scriptureOf, formatReference, lookupPassage, parseReference, resolveBook } from './bible'
 import kjv from './data/kjv.json'
 
 describe('resolveBook', () => {
@@ -182,5 +182,25 @@ describe('built-in Bibles', () => {
     expect(creditFor('NENO')).toMatch(/Biblica/)
     expect(creditFor('WEB')).toMatch(/Public domain/)
     expect(creditFor('NIV')).toBeNull()
+  })
+})
+
+describe('scriptureOf', () => {
+  it('reads the place and version off a slide, in any Bible', () => {
+    expect(scriptureOf({ label: '3:16', reference: 'John 3:16 (KJV)' })).toEqual({ book: 'John', chapter: 3, verse: 16, version: 'KJV' })
+    expect(scriptureOf({ label: '3:16', reference: 'Yohana 3:16 (NENO)' })).toEqual({ book: 'John', chapter: 3, verse: 16, version: 'NENO' })
+    expect(scriptureOf({ label: '1:1', reference: '1 Yohana 1:1 (NENO)' })?.book).toBe('1 John')
+  })
+
+  it('is null for songs and other slides', () => {
+    expect(scriptureOf({ label: 'Verse 1' })).toBeNull()
+    expect(scriptureOf({ label: 'x', reference: 'Not a verse' })).toBeNull()
+  })
+
+  it('splits the books into Old and New Testament', () => {
+    expect(OLD_TESTAMENT_BOOKS).toHaveLength(39)
+    expect(NEW_TESTAMENT_BOOKS).toHaveLength(27)
+    expect(OLD_TESTAMENT_BOOKS[0]).toBe('Genesis')
+    expect(NEW_TESTAMENT_BOOKS[0]).toBe('Matthew')
   })
 })

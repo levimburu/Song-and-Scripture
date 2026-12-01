@@ -412,3 +412,19 @@ describe('video clips', () => {
     expect(out.background?.clip).toBeUndefined()
   })
 })
+
+describe('switching the version of what is live', () => {
+  it('replaces the slides but keeps the item and place', () => {
+    const slide = (id: string, ref: string) => ({ id, kind: 'scripture' as const, label: '3:16', lines: ['x'], reference: ref })
+    const base = reducer(freshState(), {
+      type: 'showNow',
+      item: { id: 'a', type: 'scripture', title: 'John 3', status: 'ready', slides: [slide('s1', 'John 3:16 (KJV)')] },
+      index: 0
+    })
+    const next = reducer(base, { type: 'liveReplace', title: 'Yohana 3', slides: [slide('s2', 'Yohana 3:16 (NENO)')], index: 0 })
+    expect(next.live?.itemId).toBe('a')
+    expect(next.live?.title).toBe('Yohana 3')
+    expect(next.live?.slides[0].reference).toBe('Yohana 3:16 (NENO)')
+    expect(next.mode).toBe('slide')
+  })
+})

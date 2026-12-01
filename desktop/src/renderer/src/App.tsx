@@ -23,7 +23,7 @@ import {
 } from '../../shared/state'
 import { isScheduleItems, isSegments } from '../../shared/validate'
 import type { DisplayInfo, MediaStatus, OutputMode, Theme } from '../../shared/types'
-import { installedVersions, registerBible, unregisterBible } from '../../shared/bible'
+import { installedVersions, lookupPassage, registerBible, scriptureOf, unregisterBible } from '../../shared/bible'
 import type { BibleFileContents } from '../../shared/types'
 import { isBibleText } from '../../shared/validate'
 import { BibleImportDialog } from './BibleImportDialog'
@@ -33,7 +33,7 @@ import { LivePane, PreviewPane, SchedulePane } from './Panes'
 import { Tray } from './Tray'
 import { BackgroundMenu } from './BackgroundPicker'
 import { sanitizeStyle } from '../../shared/style'
-import { itemFromMedia } from '../../shared/schedule'
+import { itemFromMedia, itemFromScripture } from '../../shared/schedule'
 
 const STORAGE_KEY = 'sas.v1'
 
@@ -127,6 +127,18 @@ export function App(): React.JSX.Element {
   }, [])
 
   // Where the video on the projector is. Null when no clip is showing.
+  // The scripture on the screen, if any, so the operator can switch Bible versions on the spot.
+  const liveSlide = state.live && state.mode === 'slide' ? state.live.slides[state.live.index] : undefined
+  const liveScripture = scriptureOf(liveSlide)
+  const switchLiveVersion = (version: string): void => {
+    if (!liveScripture || !state.live) return
+    const whole = lookupPassage({ book: liveScripture.book, chapter: liveScripture.chapter }, version)
+    if (!whole) return
+    const item = itemFromScripture(whole)
+    const at = whole.verses.findIndex((v) => v.verse === liveScripture.verse)
+    dispatch({ type: 'liveReplace', title: item.title, slides: item.slides, index: Math.max(at, 0) })
+  }
+
   const [clip, setClip] = useState<MediaStatus | null>(null)
   const clipOn = useRef(false)
   useEffect(() => {
@@ -299,6 +311,18 @@ export function App(): React.JSX.Element {
           clip={clip}
           onClip={window.api.mediaControl}
           plays={!display.outputOpen}
+          scripture={
+            liveScripture
+              ? {
+                  version: liveScripture.version,
+                  versions: versions.map((v) => ({
+                    ...v,
+                    available: lookupPassage({ book: liveScripture.book, chapter: liveScripture.chapter }, v.version) !== null
+                  })),
+                  onVersion: switchLiveVersion
+                }
+              : undefined
+          }
         />
       </main>
 

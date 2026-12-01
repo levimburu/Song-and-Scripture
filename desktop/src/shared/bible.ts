@@ -253,6 +253,9 @@ export interface BibleText {
 /** Versions that ship inside the app and work with no internet. */
 export const BUILT_IN_BIBLES: readonly string[] = ['KJV', 'WEB', 'NENO']
 
+/** Licensed Bibles fetched chapter by chapter and kept on this computer. They cannot be removed or replaced. */
+export const ONLINE_BIBLE_VERSIONS: readonly string[] = ['NIV', 'NKJV']
+
 /** The copyright line each built-in Bible must show. */
 const CREDITS: Record<string, string> = {
   KJV: 'King James Version. Public domain.',
@@ -261,8 +264,19 @@ const CREDITS: Record<string, string> = {
     'Biblica® Open Kiswahili Contemporary Version (Neno), © 1984, 1989, 2009, 2015 Biblica, Inc. Used under the Creative Commons Attribution-ShareAlike 4.0 licence. Original work freely available at www.biblica.com and open.bible.'
 }
 
+// The copyright line api.bible sends with each chapter replaces these once a chapter has loaded.
+const LICENSED_CREDITS: Record<string, string> = {
+  NIV: 'The Holy Bible, New International Version® NIV® Copyright © 1973, 1978, 1984, 2011 by Biblica, Inc.® Used by Permission of Biblica, Inc.® All rights reserved worldwide.',
+  NKJV: 'Scripture taken from the New King James Version®. Copyright © 1982 by Thomas Nelson. Used by permission. All rights reserved.'
+}
+const sentCredits = new Map<string, string>()
+
+export function setCredit(version: string, text: string): void {
+  if (text.trim() !== '') sentCredits.set(version, text.trim())
+}
+
 export function creditFor(version: string): string | null {
-  return CREDITS[version] ?? null
+  return sentCredits.get(version) ?? CREDITS[version] ?? LICENSED_CREDITS[version] ?? null
 }
 
 const installed = new Map<string, BibleText>()

@@ -27,6 +27,8 @@ import { installedVersions, lookupPassage, registerBible, scriptureOf, unregiste
 import type { BibleFileContents } from '../../shared/types'
 import { isBibleText } from '../../shared/validate'
 import { BibleImportDialog } from './BibleImportDialog'
+import { ensureChapter, useOnlineBibleTick } from './onlineBible'
+import { isOnlineVersion } from '../../shared/onlineBible'
 import logoLight from './assets/logo.png'
 import logoDark from './assets/logo-dark.png'
 import { LivePane, PreviewPane, SchedulePane } from './Panes'
@@ -130,14 +132,30 @@ export function App(): React.JSX.Element {
   // The scripture on the screen, if any, so the operator can switch Bible versions on the spot.
   const liveSlide = state.live && state.mode === 'slide' ? state.live.slides[state.live.index] : undefined
   const liveScripture = scriptureOf(liveSlide)
+  useOnlineBibleTick()
   const switchLiveVersion = (version: string): void => {
     if (!liveScripture || !state.live) return
-    const whole = lookupPassage({ book: liveScripture.book, chapter: liveScripture.chapter }, version)
-    if (!whole) return
-    const item = itemFromScripture(whole)
-    const at = whole.verses.findIndex((v) => v.verse === liveScripture.verse)
-    dispatch({ type: 'liveReplace', title: item.title, slides: item.slides, index: Math.max(at, 0) })
+    const { book, chapter, verse } = liveScripture
+    // NIV and NKJV chapters not yet on this computer are fetched first; the screen keeps the old text meanwhile.
+    void ensureChapter(version, book, chapter).then(() => {
+      const whole = lookupPassage({ book, chapter }, version)
+      if (!whole) return
+      const item = itemFromScripture(whole)
+      const at = whole.verses.findIndex((v) => v.verse === verse)
+      dispatch({ type: 'liveReplace', title: item.title, slides: item.slides, index: Math.max(at, 0) })
+    })
   }
+  // The chapters of every scripture in the service, so NIV and NKJV can be saved ahead of time.
+  const scheduledChapters = useMemo(() => {
+    const seen = new Map<string, { book: string; chapter: number }>()
+    for (const item of state.items) {
+      for (const slide of item.slides) {
+        const s = scriptureOf(slide)
+        if (s) seen.set(`${s.book}|${s.chapter}`, { book: s.book, chapter: s.chapter })
+      }
+    }
+    return [...seen.values()]
+  }, [state.items])
 
   const [clip, setClip] = useState<MediaStatus | null>(null)
   const clipOn = useRef(false)
@@ -317,7 +335,7 @@ export function App(): React.JSX.Element {
                   version: liveScripture.version,
                   versions: versions.map((v) => ({
                     ...v,
-                    available: lookupPassage({ book: liveScripture.book, chapter: liveScripture.chapter }, v.version) !== null
+                    available: isOnlineVersion(v.version) || lookupPassage({ book: liveScripture.book, chapter: liveScripture.chapter }, v.version) !== null
                   })),
                   onVersion: switchLiveVersion
                 }
@@ -345,6 +363,7 @@ export function App(): React.JSX.Element {
           versions,
           version: bibleVersion,
           onVersion: setBibleVersion,
+          scheduledChapters,
           onAddBible: () => void window.api.pickBibleFile().then((file) => file && setBibleFile(file)),
           onRemoveBible: (version) =>
             void window.api.removeBible(version).then(() => {

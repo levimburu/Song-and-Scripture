@@ -6,6 +6,7 @@ import { IPC } from '../shared/ipc'
 import { sanitizeStyle } from '../shared/style'
 import { isMediaUrl, MEDIA_PROTOCOL } from '../shared/media'
 import { createBibleStore, type BibleStore } from './bibleStore'
+import { createOnlineBibles, type OnlineBibles } from './onlineBibles'
 import { createMediaStore, type MediaStore } from './mediaStore'
 import { DEFAULT_OUTPUT, type DisplayInfo, type MediaCommand, type MediaStatus, type OutputState } from '../shared/types'
 
@@ -16,6 +17,7 @@ protocol.registerSchemesAsPrivileged([
 
 let mediaStore: MediaStore
 let bibleStore: BibleStore
+let onlineBibles: OnlineBibles
 
 const MAX_BIBLE_FILE_BYTES = 30 * 1024 * 1024
 
@@ -330,6 +332,7 @@ function registerIpc(): void {
     }
   })
 
+  ipcMain.handle(IPC.onlineChapter, (_event, version: unknown, book: unknown, chapter: unknown) => onlineBibles.chapter(version, book, chapter))
   ipcMain.handle(IPC.listBibles, () => bibleStore.list())
   ipcMain.handle(IPC.saveBible, (_event, bible: unknown) => bibleStore.save(bible))
   ipcMain.handle(IPC.removeBible, (_event, version: unknown) => {
@@ -413,6 +416,7 @@ void app.whenReady().then(() => {
   if (!isFirstInstance) return
   mediaStore = createMediaStore(join(app.getPath('userData'), 'media'))
   bibleStore = createBibleStore(join(app.getPath('userData'), 'bibles'))
+  onlineBibles = createOnlineBibles({ dir: join(app.getPath('userData'), 'online-bibles'), proxy: process.env.SAS_BIBLE_PROXY || undefined })
   if (process.platform === 'darwin') app.dock?.setIcon(appIcon())
   registerMediaProtocol()
   registerIpc()

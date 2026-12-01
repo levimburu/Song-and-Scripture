@@ -2,6 +2,7 @@ import { IconArrowsMaximize, IconArrowsMinimize, IconChevronDown, IconPlayerPlay
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
   BUILT_IN_BIBLES,
+  ONLINE_BIBLE_VERSIONS,
   NEW_TESTAMENT_BOOKS,
   OLD_TESTAMENT_BOOKS,
   bookLabelFor,
@@ -17,6 +18,7 @@ import { itemFromScripture } from '../../shared/schedule'
 import type { TrayTab } from '../../shared/state'
 import type { BibleSummary, OutputState, ScheduleItem, Slide } from '../../shared/types'
 import { MediaTab } from './MediaTab'
+import { ensureChapter, hasChapter, prepareChapters, useOnlineBibleTick, type LoadResult } from './onlineBible'
 import { Songs } from './Songs'
 import { Themes } from './Themes'
 import type { DisplayStyle } from '../../shared/style'
@@ -35,6 +37,8 @@ export interface BiblePickerProps {
   onVersion: (version: string) => void
   onAddBible: () => void
   onRemoveBible: (version: string) => void
+  /** Every book and chapter the schedule's scriptures use, for "Prepare for offline". */
+  scheduledChapters: { book: string; chapter: number }[]
 }
 
 interface Props {
@@ -104,7 +108,8 @@ function Scriptures({
   version,
   onVersion,
   onAddBible,
-  onRemoveBible
+  onRemoveBible,
+  scheduledChapters
 }: { onAdd: (item: ScheduleItem) => void; onShowNow: Props['onShowNow']; onStage: Props['onStage'] } & BiblePickerProps): React.JSX.Element {
   // EasyWorship-style picking: book (completes itself), then chapter, then verse.
   const [typed, setTyped] = useState('')
@@ -167,7 +172,25 @@ function Scriptures({
   const freeRef = useMemo(() => (text.trim() !== '' ? parseReference(text) : null), [text])
   const structuredRef = book && chapter > 0 ? { book, chapter } : null
   const ref = text.trim() !== '' ? freeRef : structuredRef
-  const result = useMemo(() => (ref ? lookupPassage(ref, version) : null), [ref, version])
+  const loaded = useOnlineBibleTick()
+  const result = useMemo(() => (ref ? lookupPassage(ref, version) : null), [ref, version, loaded])
+  // NIV and NKJV chapters are fetched the first time they are picked, then kept on this computer.
+  const [loadState, setLoadState] = useState<LoadResult | 'loading'>('ready')
+  const refBook = ref?.book
+  const refChapter = ref?.chapter
+  useEffect(() => {
+    if (!refBook || !refChapter || hasChapter(version, refBook, refChapter)) {
+      setLoadState('ready')
+      return
+    }
+    let live = true
+    setLoadState('loading')
+    void ensureChapter(version, refBook, refChapter).then((outcome) => live && setLoadState(outcome))
+    return () => {
+      live = false
+    }
+  }, [version, refBook, refChapter])
+  const [prep, setPrep] = useState<string | null>(null)
   const hits = useMemo(() => (text.trim() !== '' && !freeRef ? searchVerses(text, version) : []), [text, freeRef, version])
 
   // The verse typed in the verse box (or in a typed reference) is the one that is highlighted.
@@ -345,8 +368,16 @@ function Scriptures({
       ))}
     </div>
   )
+  const waiting = ref && !result && loadState !== 'ready'
   let note = 'Type the first letters of a book, then the chapter, then the verse. Enter shows it.'
-  if (text.trim() !== '') {
+  if (waiting) {
+    note =
+      loadState === 'loading'
+        ? `Loading ${current?.name ?? version}…`
+        : loadState === 'offline'
+          ? `${version} needs the internet the first time a chapter is used. Connect once, or use "Prepare for offline" beforehand.`
+          : `That chapter is not available in ${version}.`
+  } else if (text.trim() !== '') {
     if (freeRef && !result) note = `${formatReference(freeRef)} was not found in ${current?.name ?? version}.`
     else if (result) note = `${result.reference}: ${result.verses.length} verse${result.verses.length === 1 ? '' : 's'}.`
     else if (hits.length > 0) note = `${hits.length}${hits.length === 30 ? '+' : ''} verse${hits.length === 1 ? '' : 's'} match. Double-click one to show it.`
@@ -470,8 +501,26 @@ function Scriptures({
           />
         </label>
         <button className="btn small" onClick={onAddBible}>Add a Bible…</button>
-        {!BUILT_IN_BIBLES.includes(version) && <button className="btn small" onClick={() => onRemoveBible(version)}>Remove {version}</button>}
+        {!BUILT_IN_BIBLES.includes(version) && !ONLINE_BIBLE_VERSIONS.includes(version) && (
+          <button className="btn small" onClick={() => onRemoveBible(version)}>Remove {version}</button>
+        )}
+        <button
+          className="btn small"
+          disabled={prep !== null && prep.endsWith('…')}
+          title="Saves NIV and NKJV for the scriptures in this service, so you can switch to them with no internet."
+          onClick={() => {
+            const chapters = scheduledChapters.slice(0, 40)
+            if (chapters.length === 0) return setPrep('Add scriptures to the service first.')
+            setPrep('Preparing…')
+            void prepareChapters(chapters, (done, total) => setPrep(done < total ? `Preparing ${done}/${total}…` : 'Preparing…')).then((failed) =>
+              setPrep(failed === 0 ? 'NIV and NKJV are saved for this service.' : `${failed} chapter${failed === 1 ? '' : 's'} could not be saved. Check the internet and try again.`)
+            )
+          }}
+        >
+          Prepare for offline
+        </button>
       </div>
+      {prep && <div className="bible-credit">{prep}</div>}
       {creditFor(version) && <div className="bible-credit">{creditFor(version)}</div>}
       <div className="scripture-result">
         <span className={result || hits.length > 0 ? '' : 'muted'}>{note}</span>

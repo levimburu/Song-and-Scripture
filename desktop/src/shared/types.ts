@@ -1,3 +1,4 @@
+import type { ChapterResult } from './onlineBible'
 import { DEFAULT_STYLE, type DisplayStyle } from './style'
 export type Theme = 'dark' | 'light'
 
@@ -130,6 +131,8 @@ export interface Api {
   /** Saves an imported Bible. Resolves to an error message if it is refused, else null. */
   saveBible(bible: unknown): Promise<string | null>
   removeBible(version: string): Promise<void>
+  /** One chapter of a licensed online Bible (NIV, NKJV): saved copy when fresh, else fetched, else the older saved copy. */
+  onlineChapter(version: string, book: string, chapter: number): Promise<ChapterResult>
   /** Operator to projector: play, pause, seek, volume. */
   mediaControl(command: MediaCommand): void
   onMediaControl(callback: (command: MediaCommand) => void): () => void

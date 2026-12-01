@@ -114,7 +114,7 @@ describe('lookupPassage', () => {
   })
 
   it('returns null for a version that is not installed', () => {
-    expect(lookupPassage({ book: 'John', chapter: 3, verseStart: 16 }, 'NIV')).toBeNull()
+    expect(lookupPassage({ book: 'John', chapter: 3, verseStart: 16 }, 'ESV')).toBeNull()
   })
 })
 
@@ -181,7 +181,9 @@ describe('built-in Bibles', () => {
   it('shows a credit for each', () => {
     expect(creditFor('NENO')).toMatch(/Biblica/)
     expect(creditFor('WEB')).toMatch(/Public domain/)
-    expect(creditFor('NIV')).toBeNull()
+    expect(creditFor('ESV')).toBeNull()
+    expect(creditFor('NIV')).toContain('Biblica')
+    expect(creditFor('NKJV')).toContain('Thomas Nelson')
   })
 })
 

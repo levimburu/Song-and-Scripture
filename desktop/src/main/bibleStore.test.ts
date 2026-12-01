@@ -12,7 +12,7 @@ afterEach(async () => {
   await rm(dir, { recursive: true, force: true })
 })
 
-const bible = { version: 'NIV', name: 'Test copy', books: { John: [['one', 'two']] } }
+const bible = { version: 'ESV', name: 'Test copy', books: { John: [['one', 'two']] } }
 
 describe('bible store', () => {
   it('starts empty, even before the folder exists', async () => {
@@ -23,7 +23,7 @@ describe('bible store', () => {
     const store = createBibleStore(join(dir, 'b'))
     expect(await store.save(bible)).toBeNull()
     expect(await store.list()).toEqual([bible])
-    await store.remove('NIV')
+    await store.remove('ESV')
     expect(await store.list()).toEqual([])
   })
 
@@ -46,7 +46,7 @@ describe('bible store', () => {
     const store = createBibleStore(join(dir, 'b'))
     await store.save(bible)
     await writeFile(join(dir, 'b', 'BAD.json'), '{ not json')
-    expect((await store.list()).map((b) => b.version)).toEqual(['NIV'])
+    expect((await store.list()).map((b) => b.version)).toEqual(['ESV'])
     await store.remove('../../etc')
     expect(await store.list()).toHaveLength(1)
   })

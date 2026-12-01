@@ -1,5 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import { IPC } from '../shared/ipc'
+import type { ChapterResult } from '../shared/onlineBible'
 import type { Api, BibleFileContents, DisplayInfo, MediaCommand, MediaFile, MediaStatus, OutputState } from '../shared/types'
 
 function subscribe<T>(channel: string, callback: (value: T) => void): () => void {
@@ -24,6 +25,7 @@ const api: Api = {
   listBibles: () => ipcRenderer.invoke(IPC.listBibles) as Promise<unknown[]>,
   saveBible: (bible) => ipcRenderer.invoke(IPC.saveBible, bible) as Promise<string | null>,
   removeBible: (version) => ipcRenderer.invoke(IPC.removeBible, version) as Promise<void>,
+  onlineChapter: (version, book, chapter) => ipcRenderer.invoke(IPC.onlineChapter, version, book, chapter) as Promise<ChapterResult>,
   mediaControl: (command) => ipcRenderer.send(IPC.mediaControl, command),
   onMediaControl: (callback) => subscribe<MediaCommand>(IPC.mediaControl, callback),
   sendMediaStatus: (status) => ipcRenderer.send(IPC.mediaStatus, status),

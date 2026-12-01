@@ -93,6 +93,8 @@ export interface OutputState {
   dim: number
   /** Fonts, colours and positions for the text. */
   style: DisplayStyle
+  /** The church's own picture for the Logo screen. Missing or null means the Song and Scripture logo. */
+  logo?: string | null
 }
 
 export const DEFAULT_DIM = 0
@@ -131,6 +133,12 @@ export interface Api {
   /** Saves an imported Bible. Resolves to an error message if it is refused, else null. */
   saveBible(bible: unknown): Promise<string | null>
   removeBible(version: string): Promise<void>
+  /** The church's own logo as a picture address, or null when the app's logo is in use. */
+  getLogo(): Promise<string | null>
+  /** Opens a file picker for a logo. Resolves to the new picture address, or the current one if cancelled. */
+  pickLogo(): Promise<string | null>
+  /** Goes back to the Song and Scripture logo. */
+  removeLogo(): Promise<null>
   /** One chapter of a licensed online Bible (NIV, NKJV): saved copy when fresh, else fetched, else the older saved copy. */
   onlineChapter(version: string, book: string, chapter: number): Promise<ChapterResult>
   /** Operator to projector: play, pause, seek, volume. */

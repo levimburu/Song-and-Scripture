@@ -1,5 +1,6 @@
 import {
   IconBell,
+  IconChevronDown,
   IconEraser,
   IconMoon,
   IconPhoto,
@@ -34,6 +35,7 @@ import logoDark from './assets/logo-dark.png'
 import { LivePane, PreviewPane, SchedulePane } from './Panes'
 import { Tray } from './Tray'
 import { BackgroundMenu } from './BackgroundPicker'
+import { LogoMenu } from './LogoMenu'
 import { sanitizeStyle } from '../../shared/style'
 import { itemFromMedia, itemFromScripture } from '../../shared/schedule'
 
@@ -76,13 +78,19 @@ export function App(): React.JSX.Element {
   const [display, setDisplay] = useState<DisplayInfo>({ count: 1, outputOpen: false, outputOnSecondary: false })
   const [alertOpen, setAlertOpen] = useState(false)
   const [bgOpen, setBgOpen] = useState(false)
+  const [logoOpen, setLogoOpen] = useState(false)
+  // The church's own logo for the Logo screen; null means ours.
+  const [logo, setLogo] = useState<string | null>(null)
+  useEffect(() => {
+    void window.api.getLogo().then(setLogo)
+  }, [])
   const [alertDraft, setAlertDraft] = useState('')
   const [versions, setVersions] = useState(installedVersions)
   const [bibleVersion, setBibleVersion] = useState('KJV')
   const [trayExpanded, setTrayExpanded] = useState(false)
   const [bibleFile, setBibleFile] = useState<BibleFileContents | null>(null)
 
-  const output = useMemo(() => deriveOutput(state), [state])
+  const output = useMemo(() => ({ ...deriveOutput(state), logo }), [state, logo])
   const item = previewItem(state)
   const previewBackground = resolveBackground(effectiveBackground(item, state.defaultBackground), state.media)
   const missingIds = useMemo(
@@ -224,6 +232,22 @@ export function App(): React.JSX.Element {
     }
   }, [bgOpen])
 
+  useEffect(() => {
+    if (!logoOpen) return
+    const close = (e: PointerEvent): void => {
+      if (!(e.target instanceof Element) || !e.target.closest('.logo-wrap')) setLogoOpen(false)
+    }
+    const esc = (e: KeyboardEvent): void => {
+      if (e.key === 'Escape') setLogoOpen(false)
+    }
+    window.addEventListener('pointerdown', close)
+    window.addEventListener('keydown', esc)
+    return () => {
+      window.removeEventListener('pointerdown', close)
+      window.removeEventListener('keydown', esc)
+    }
+  }, [logoOpen])
+
   // Go live is only greyed out when what the preview shows is already on the screen.
   const alreadyLive = item
     ? state.mode === 'slide' && state.live?.itemId === item.id && state.live.index === state.previewIndex && state.live.slides === item.slides && state.live.background === effectiveBackground(item, state.defaultBackground)
@@ -280,7 +304,19 @@ export function App(): React.JSX.Element {
               />
             )}
           </div>
-          {modeButton('logo', 'Logo', <IconPhoto size={18} />)}
+          <div className="alert-wrap logo-wrap logo-split">
+            {modeButton('logo', 'Logo', <IconPhoto size={18} />)}
+            <button className={`btn${logoOpen ? ' active' : ''}`} aria-label="Logo options" aria-expanded={logoOpen} title="Add or remove your logo" onClick={() => setLogoOpen((open) => !open)}>
+              <IconChevronDown size={14} />
+            </button>
+            {logoOpen && (
+              <LogoMenu
+                logo={logo}
+                onChoose={() => void window.api.pickLogo().then(setLogo)}
+                onRemove={() => void window.api.removeLogo().then(setLogo)}
+              />
+            )}
+          </div>
           {modeButton('black', 'Black', <IconSquareFilled size={18} />)}
           {modeButton('clear', 'Clear', <IconEraser size={18} />)}
           <button className="btn go-live" onClick={() => dispatch({ type: 'goLive' })} disabled={alreadyLive}>

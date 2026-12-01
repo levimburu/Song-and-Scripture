@@ -39,3 +39,15 @@ export function isMediaFile(value: unknown): boolean {
     typeof v.size === 'number'
   )
 }
+
+/** The projector's Logo screen can show the church's own picture instead of ours. It is kept in its own folder. */
+export const LOGO_EXT = new Set(['.png', '.jpg', '.jpeg', '.webp'])
+export const MAX_LOGO_BYTES = 10 * 1024 * 1024
+
+export function logoUrl(file: string): string {
+  return `${MEDIA_PROTOCOL}://logo/${encodeURIComponent(file)}`
+}
+
+export function isLogoUrl(value: unknown): value is string {
+  return typeof value === 'string' && value.startsWith(`${MEDIA_PROTOCOL}://logo/`) && value.length < 300
+}

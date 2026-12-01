@@ -13,6 +13,9 @@ export const IPC = {
   saveBible: 'bible:save',
   removeBible: 'bible:remove',
   onlineChapter: 'bible:online-chapter',
+  getLogo: 'logo:get',
+  pickLogo: 'logo:pick',
+  removeLogo: 'logo:remove',
   mediaControl: 'media:control',
   mediaStatus: 'media:status'
 } as const

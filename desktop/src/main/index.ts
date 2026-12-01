@@ -4,7 +4,8 @@ import { basename, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { IPC } from '../shared/ipc'
 import { sanitizeStyle } from '../shared/style'
-import { isMediaUrl, MEDIA_PROTOCOL } from '../shared/media'
+import { isLogoUrl, isMediaUrl, MEDIA_PROTOCOL } from '../shared/media'
+import { createLogoStore, type LogoStore } from './logoStore'
 import { createBibleStore, type BibleStore } from './bibleStore'
 import { createOnlineBibles, type OnlineBibles } from './onlineBibles'
 import { createMediaStore, type MediaStore } from './mediaStore'
@@ -18,6 +19,7 @@ protocol.registerSchemesAsPrivileged([
 let mediaStore: MediaStore
 let bibleStore: BibleStore
 let onlineBibles: OnlineBibles
+let logoStore: LogoStore
 
 const MAX_BIBLE_FILE_BYTES = 30 * 1024 * 1024
 
@@ -57,6 +59,7 @@ function isOutputState(value: unknown): value is OutputState {
     if ((bg.kind !== 'image' && bg.kind !== 'video') || !isMediaUrl(bg.url)) return false
     if (bg.clip !== undefined && typeof bg.clip !== 'boolean') return false
   }
+  if (state.logo !== undefined && state.logo !== null && !isLogoUrl(state.logo)) return false
   if (state.slide !== null) {
     if (typeof state.slide !== 'object') return false
     const slide = state.slide as Record<string, unknown>
@@ -315,6 +318,23 @@ function registerIpc(): void {
     return typeof id === 'string' ? mediaStore.remove(id) : mediaStore.list()
   })
 
+  ipcMain.handle(IPC.getLogo, () => logoStore.get())
+  ipcMain.handle(IPC.pickLogo, async () => {
+    const options: Electron.OpenDialogOptions = {
+      title: 'Choose your logo',
+      properties: ['openFile'],
+      filters: [{ name: 'Pictures', extensions: ['png', 'jpg', 'jpeg', 'webp'] }]
+    }
+    const result = operatorWindow ? await dialog.showOpenDialog(operatorWindow, options) : await dialog.showOpenDialog(options)
+    const path = result.filePaths[0]
+    if (result.canceled || !path) return logoStore.get()
+    return logoStore.set(path)
+  })
+  ipcMain.handle(IPC.removeLogo, async () => {
+    await logoStore.remove()
+    return null
+  })
+
   ipcMain.handle(IPC.pickBibleFile, async () => {
     const options: Electron.OpenDialogOptions = {
       title: 'Choose a Bible file',
@@ -380,8 +400,10 @@ function registerScreenEvents(): void {
 function registerMediaProtocol(): void {
   protocol.handle(MEDIA_PROTOCOL, (request) => {
     // Only files inside our own media folder are served; basename blocks ../ tricks.
-    const name = basename(decodeURIComponent(new URL(request.url).pathname))
-    const file = pathToFileURL(join(mediaStore.dir, name)).toString()
+    const url = new URL(request.url)
+    const name = basename(decodeURIComponent(url.pathname))
+    const folder = url.hostname === 'logo' ? logoStore.dir : mediaStore.dir
+    const file = pathToFileURL(join(folder, name)).toString()
     return net.fetch(file, { headers: request.headers, bypassCustomProtocolHandlers: true })
   })
 }
@@ -415,6 +437,7 @@ app.on('second-instance', () => {
 void app.whenReady().then(() => {
   if (!isFirstInstance) return
   mediaStore = createMediaStore(join(app.getPath('userData'), 'media'))
+  logoStore = createLogoStore(join(app.getPath('userData'), 'logo'))
   bibleStore = createBibleStore(join(app.getPath('userData'), 'bibles'))
   onlineBibles = createOnlineBibles({ dir: join(app.getPath('userData'), 'online-bibles'), proxy: process.env.SAS_BIBLE_PROXY || undefined })
   if (process.platform === 'darwin') app.dock?.setIcon(appIcon())

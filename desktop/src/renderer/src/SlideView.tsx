@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { MediaCommand, OutputState } from '../../shared/types'
 import './fonts'
+import defaultLogo from './assets/logo-screen.png'
 import { parseRuns } from '../../shared/markup'
 
 const W = 1920
@@ -101,6 +102,7 @@ export function SlideView({ output, compact = false, animate = false, control = 
   const videoRef = useRef<HTMLVideoElement>(null)
   const [scale, setScale] = useState(1)
   const [failedUrl, setFailedUrl] = useState<string | null>(null)
+  const [failedLogo, setFailedLogo] = useState<string | null>(null)
   // Fonts load after the first paint. Fitting against the fallback font gives text that overflows once the real one arrives.
   const [fontTick, setFontTick] = useState(0)
 
@@ -208,7 +210,15 @@ export function SlideView({ output, compact = false, animate = false, control = 
             {!isClip && <div className="screen-dim" style={{ opacity: output.dim / 100 }} />}
           </div>
         )}
-        {output.mode === 'logo' && <div className="screen-logo">Song and Scripture</div>}
+        {output.mode === 'logo' && (
+          <div className="screen-logo">
+            {output.logo && output.logo !== failedLogo ? (
+              <img src={output.logo} alt="" onError={() => setFailedLogo(output.logo ?? null)} />
+            ) : (
+              <img className="app-logo" src={defaultLogo} alt="Song and Scripture" />
+            )}
+          </div>
+        )}
         {slide && (
           <div
             className="screen-content"

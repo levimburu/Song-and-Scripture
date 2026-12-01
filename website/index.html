@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Song and Scripture: free church presentation software</title>
+<meta name="description" content="Free church presentation software. Show Bible verses and song lyrics on the screen. Works offline.">
+<meta property="og:title" content="Song and Scripture">
+<meta property="og:description" content="Scripture and song, ready for Sunday. Free for every church. Works offline.">
+<meta property="og:image" content="img/scripture.webp">
+<link rel="icon" href="img/logo.png">
+<style>
+  :root {
+    --bg: #07080c;
+    --panel: #0f1117;
+    --line: rgba(255,255,255,.10);
+    --text: #f5f6f8;
+    --soft: #b4b9c4;
+    --blue: #3b82f6;
+    --blue-hi: #60a5fa;
+    --warm: #f2a65a;
+    --radius: 16px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 17px/1.55 Inter, "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: inherit; }
+  img { display: block; max-width: 100%; height: auto; }
+  .wrap { width: min(1180px, 100% - 40px); margin-inline: auto; }
+
+  /* Header */
+  header.top { position: sticky; top: 0; z-index: 20; backdrop-filter: blur(14px); background: rgba(7,8,12,.72); border-bottom: 1px solid var(--line); }
+  header.top .wrap { display: flex; align-items: center; justify-content: space-between; height: 64px; }
+  .brand { display: inline-flex; align-items: center; gap: 12px; font-weight: 700; font-size: 18px; text-decoration: none; letter-spacing: .01em; }
+  .brand img { width: 34px; height: 34px; border-radius: 9px; }
+
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 22px; border-radius: 12px; font-weight: 650; font-size: 16px; text-decoration: none; border: 1px solid var(--line); transition: transform .15s, background .15s, border-color .15s; }
+  .btn:hover { transform: translateY(-1px); }
+  .btn:focus-visible, a:focus-visible { outline: 3px solid var(--blue-hi); outline-offset: 3px; }
+  .btn.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+  .btn.primary:hover { background: #4f90ff; }
+  .btn.ghost { background: rgba(255,255,255,.04); }
+  .btn.ghost:hover { border-color: rgba(255,255,255,.35); }
+  .btn.small { min-height: 40px; padding: 0 16px; font-size: 15px; }
+
+  /* Hero */
+  .hero { position: relative; overflow: hidden; padding: 72px 0 0; text-align: center; }
+  .hero::before { content: ""; position: absolute; inset: -20% -10% auto -10%; height: 90%; background:
+      radial-gradient(60% 55% at 50% 0%, rgba(59,130,246,.30), transparent 70%),
+      radial-gradient(40% 40% at 85% 25%, rgba(242,166,90,.20), transparent 70%); pointer-events: none; }
+  .chip { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255,255,255,.05); font-size: 14px; font-weight: 600; color: var(--soft); }
+  .chip i { width: 8px; height: 8px; border-radius: 50%; background: #34d399; display: inline-block; }
+  h1 { font-size: clamp(40px, 7vw, 84px); line-height: 1.02; margin: 22px auto 18px; letter-spacing: -.03em; max-width: 14ch; font-weight: 800; }
+  h1 em { font-style: normal; background: linear-gradient(90deg, var(--blue-hi), var(--warm)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .lede { font-size: clamp(18px, 2.2vw, 22px); color: var(--soft); margin: 0 auto 30px; max-width: 34ch; }
+  .cta { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .shot-hero { position: relative; margin: 56px auto 0; width: min(1120px, 100%); }
+  .shot-hero img { border-radius: 18px 18px 0 0; border: 1px solid var(--line); border-bottom: 0; box-shadow: 0 -10px 80px rgba(59,130,246,.25), 0 30px 90px rgba(0,0,0,.6); }
+
+  /* Sections */
+  section { padding: 96px 0; }
+  .eyebrow { color: var(--blue-hi); font-weight: 700; font-size: 14px; letter-spacing: .12em; text-transform: uppercase; }
+  h2 { font-size: clamp(30px, 4.4vw, 52px); line-height: 1.08; letter-spacing: -.025em; margin: 10px 0 12px; font-weight: 800; }
+  .sub { color: var(--soft); font-size: 19px; margin: 0; max-width: 36ch; }
+  .shot { border-radius: var(--radius); border: 1px solid var(--line); box-shadow: 0 24px 70px rgba(0,0,0,.55); }
+  .row { display: grid; grid-template-columns: 1fr 1.55fr; gap: clamp(28px, 5vw, 72px); align-items: center; }
+  .row.flip { grid-template-columns: 1.55fr 1fr; }
+  .row.flip .copy { order: 2; }
+  .band { background: linear-gradient(180deg, transparent, rgba(255,255,255,.025) 20%, rgba(255,255,255,.025) 80%, transparent); }
+
+  /* Versions */
+  .versions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 44px; }
+  figure { margin: 0; }
+  figcaption { margin-top: 12px; font-weight: 700; display: flex; align-items: baseline; gap: 10px; }
+  figcaption span { color: var(--soft); font-weight: 500; font-size: 15px; }
+  .pills { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 26px; }
+  .pill { padding: 8px 16px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); font-weight: 650; font-size: 15px; }
+  .pill small { color: var(--soft); font-weight: 500; }
+  .head-center { text-align: center; }
+  .head-center .sub { margin-inline: auto; }
+  .head-center .pills { justify-content: center; }
+
+  .shot.wide { width: 100%; margin-top: 40px; }
+  .two img { width: 100%; height: auto; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin-top: 44px; }
+
+  /* Final call */
+  .final { text-align: center; padding: 110px 0; position: relative; overflow: hidden; }
+  .final::before { content: ""; position: absolute; inset: 0; background: radial-gradient(50% 70% at 50% 100%, rgba(242,166,90,.28), transparent 70%), radial-gradient(50% 60% at 50% 0%, rgba(59,130,246,.18), transparent 70%); pointer-events: none; }
+  .final .wrap { position: relative; }
+  .final h2 { max-width: 16ch; margin-inline: auto; }
+  .final .sub { margin: 0 auto 30px; }
+
+  footer { border-top: 1px solid var(--line); padding: 36px 0 56px; color: var(--soft); font-size: 14px; }
+  footer .wrap { display: grid; gap: 14px; }
+  footer p { margin: 0; max-width: 90ch; }
+  footer strong { color: var(--text); }
+
+  @media (max-width: 860px) {
+    section { padding: 64px 0; }
+    .row, .row.flip { grid-template-columns: 1fr; }
+    .row.flip .copy { order: 0; }
+    .versions { grid-template-columns: 1fr; }
+    .two { grid-template-columns: 1fr; }
+    .hero { padding-top: 48px; }
+    .sub { max-width: none; }
+  }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .btn { transition: none; } }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#top"><img src="img/logo.png" alt="" width="34" height="34"> Song and Scripture</a>
+    <a class="btn primary small" href="https://github.com/levimburu/Song-and-Scripture">Get the app</a>
+  </div>
+</header>
+
+<main id="top">
+
+  <div class="hero">
+    <div class="wrap">
+      <span class="chip"><i></i> Free for every church &middot; Works offline</span>
+      <h1>Scripture and song, <em>ready for Sunday.</em></h1>
+      <p class="lede">Put verses and lyrics on the screen. Simple, fast, and yours.</p>
+      <div class="cta">
+        <a class="btn primary" href="https://github.com/levimburu/Song-and-Scripture">Get the app</a>
+        <a class="btn ghost" href="#see">See it in action</a>
+      </div>
+      <div class="shot-hero">
+        <img src="img/scripture.webp" width="1800" height="1125" alt="The Song and Scripture app with John 3:16 on the live screen over a sunrise background">
+      </div>
+    </div>
+  </div>
+
+  <section id="see">
+    <div class="wrap row">
+      <div class="copy">
+        <div class="eyebrow">Scriptures</div>
+        <h2>Any verse in seconds.</h2>
+        <p class="sub">Pick the book, chapter and verse. Or just type it.</p>
+      </div>
+      <img class="shot" src="img/picker.webp" width="1400" height="420" loading="lazy" alt="The book picker open, listing the Old Testament books">
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="wrap">
+      <div class="head-center">
+        <div class="eyebrow">Versions</div>
+        <h2>Change version while the verse is on screen.</h2>
+        <p class="sub">Pastors switch versions for context. One click, same verse.</p>
+      </div>
+      <div class="versions">
+        <figure>
+          <img class="shot" src="img/ver-kjv.webp" width="900" height="504" loading="lazy" alt="John 3:16 in the King James Version">
+          <figcaption>KJV <span>King James</span></figcaption>
+        </figure>
+        <figure>
+          <img class="shot" src="img/ver-web.webp" width="900" height="504" loading="lazy" alt="John 3:16 in the World English Bible">
+          <figcaption>WEB <span>World English Bible</span></figcaption>
+        </figure>
+        <figure>
+          <img class="shot" src="img/ver-neno.webp" width="900" height="504" loading="lazy" alt="Yohana 3:16 in Swahili, from the Neno Bible">
+          <figcaption>NENO <span>Kiswahili</span></figcaption>
+        </figure>
+      </div>
+      <div class="head-center">
+        <div class="pills">
+          <span class="pill">KJV</span>
+          <span class="pill">WEB</span>
+          <span class="pill">NENO</span>
+          <span class="pill">NIV <small>online, then saved</small></span>
+          <span class="pill">NKJV <small>online, then saved</small></span>
+          <span class="pill">Add your own</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <div class="eyebrow">Songs</div>
+      <h2>Lyrics that sing on the big screen.</h2>
+      <p class="sub">Verse by verse, on beautiful backgrounds.</p>
+      <img class="shot wide" src="img/lyrics.webp" width="1800" height="570" loading="lazy" alt="Amazing grace verse one live on a deep blue background, with all four verses lined up below">
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="wrap">
+      <div class="head-center">
+        <div class="eyebrow">Make it yours</div>
+        <h2>Your photos. Your look.</h2>
+        <p class="sub">Backgrounds, fonts and colours, set once for the whole service.</p>
+      </div>
+      <div class="two">
+        <figure>
+          <img class="shot" src="img/media.webp" width="1000" height="400" loading="lazy" alt="The media library showing backgrounds as large thumbnails">
+          <figcaption>Photos and videos <span>Large, small or list</span></figcaption>
+        </figure>
+        <figure>
+          <img class="shot" src="img/themes.webp" width="1000" height="400" loading="lazy" alt="The themes tab with font, size and alignment options and a live preview">
+          <figcaption>Themes <span>Fonts, colours, size</span></figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <div class="head-center">
+        <div class="eyebrow">Between songs</div>
+        <h2>Your logo. Dark or light.</h2>
+        <p class="sub">Show your church logo on one click, and work in the theme you like.</p>
+      </div>
+      <div class="two">
+        <figure>
+          <img class="shot" src="img/logo-live.webp" width="900" height="504" loading="lazy" alt="The logo screen: a black cross on a plain white screen">
+          <figcaption>Logo screen <span>Add your own</span></figcaption>
+        </figure>
+        <figure>
+          <img class="shot" src="img/light.webp" width="1000" height="625" loading="lazy" alt="The app in its light theme with Psalm 23 live">
+          <figcaption>Light theme <span>Easy on bright rooms</span></figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <div class="final">
+    <div class="wrap">
+      <div class="eyebrow">Free for every church</div>
+      <h2>Built in Kenya, for the church everywhere.</h2>
+      <p class="sub">No fees. No sign-up. Works with no internet.</p>
+      <a class="btn primary" href="https://github.com/levimburu/Song-and-Scripture">Get the app</a>
+    </div>
+  </div>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <p><strong>&copy; 2026 Song and Scripture.</strong> Made in Kitale, Kenya.</p>
+    <p>Bible texts: KJV and WEB are public domain. NENO: Biblica&reg; Open Kiswahili Contemporary Version, &copy; Biblica, Inc., used under CC BY-SA 4.0. NIV&reg; is &copy; Biblica, Inc. NKJV&reg; is &copy; Thomas Nelson. NIV and NKJV are fetched from the internet the first time a chapter is opened, then saved on the computer. Screenshots use sample backgrounds.</p>
+  </div>
+</footer>
+
+</body>
+</html>

@@ -1,4 +1,4 @@
-# Song and Scripture: Features
+# Lampstand: Features
 
 Priority tags: **Core** = version 1, **Next** = soon after, **Later** = nice to have.
 

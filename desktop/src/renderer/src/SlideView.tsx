@@ -215,7 +215,7 @@ export function SlideView({ output, compact = false, animate = false, control = 
             {output.logo && output.logo !== failedLogo ? (
               <img src={output.logo} alt="" onError={() => setFailedLogo(output.logo ?? null)} />
             ) : (
-              <img className="app-logo" src={defaultLogo} alt="Song and Scripture" />
+              <img className="app-logo" src={defaultLogo} alt="Lampstand" />
             )}
           </div>
         )}

@@ -133,7 +133,7 @@ function showSplash(): void {
     show: false,
     backgroundColor: '#0A0A0A',
     icon: appIcon(),
-    title: 'Song and Scripture',
+    title: 'Lampstand',
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true }
   })
   splash.once('ready-to-show', () => {
@@ -169,7 +169,7 @@ function createOperatorWindow(): void {
     autoHideMenuBar: true,
     backgroundColor: '#0A0A0A',
     icon: appIcon(),
-    title: 'Song and Scripture',
+    title: 'Lampstand',
     webPreferences: webPreferences()
   })
   lockNavigation(operatorWindow)
@@ -199,7 +199,7 @@ function openOutput(): void {
     autoHideMenuBar: true,
     backgroundColor: '#000000',
     icon: appIcon(),
-    title: 'Song and Scripture output',
+    title: 'Lampstand output',
     webPreferences: webPreferences()
   }
 

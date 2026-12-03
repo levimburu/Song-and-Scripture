@@ -28,5 +28,5 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.ref_name }}
-          name: Song and Scripture ${{ github.ref_name }}
-          files: desktop/dist/Song-and-Scripture-Setup-*.exe
+          name: Lampstand ${{ github.ref_name }}
+          files: desktop/dist/Lampstand-Setup-*.exe

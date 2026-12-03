@@ -1,7 +1,7 @@
 export default function Home() {
   return (
     <main>
-      <h1>Song and Scripture</h1>
+      <h1>Lampstand</h1>
       <p>
         Church presentation software for Bible verses, song lyrics and video on
         your screens during services. Built to work offline.

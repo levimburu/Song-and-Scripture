@@ -46,8 +46,8 @@
   "author": "Levi Weru Mburu",
   "homepage": "https://github.com/levimburu/Song-and-Scripture",
   "build": {
-    "appId": "org.songandscripture.app",
-    "productName": "Song and Scripture",
+    "appId": "org.lampstand.app",
+    "productName": "Lampstand",
     "directories": {
       "output": "dist",
       "buildResources": "resources"
@@ -67,14 +67,14 @@
           ]
         }
       ],
-      "artifactName": "Song-and-Scripture-Setup-${version}.${ext}"
+      "artifactName": "Lampstand-Setup-${version}.${ext}"
     },
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "perMachine": false,
       "createDesktopShortcut": true,
-      "shortcutName": "Song and Scripture"
+      "shortcutName": "Lampstand"
     },
     "mac": {
       "icon": "resources/icon.icns",

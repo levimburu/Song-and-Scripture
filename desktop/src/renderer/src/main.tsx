@@ -24,7 +24,7 @@ class Safety extends Component<{ children: ReactNode }, { error: Error | null }>
   }
 
   componentDidCatch(error: Error, info: ErrorInfo): void {
-    console.error('Song and Scripture crashed:', error, info.componentStack)
+    console.error('Lampstand crashed:', error, info.componentStack)
   }
 
   render(): ReactNode {

@@ -93,7 +93,7 @@ export interface OutputState {
   dim: number
   /** Fonts, colours and positions for the text. */
   style: DisplayStyle
-  /** The church's own picture for the Logo screen. Missing or null means the Song and Scripture logo. */
+  /** The church's own picture for the Logo screen. Missing or null means the Lampstand logo. */
   logo?: string | null
 }
 
@@ -137,7 +137,7 @@ export interface Api {
   getLogo(): Promise<string | null>
   /** Opens a file picker for a logo. Resolves to the new picture address, or the current one if cancelled. */
   pickLogo(): Promise<string | null>
-  /** Goes back to the Song and Scripture logo. */
+  /** Goes back to the Lampstand logo. */
   removeLogo(): Promise<null>
   /** One chapter of a licensed online Bible (NIV, NKJV): saved copy when fresh, else fetched, else the older saved copy. */
   onlineChapter(version: string, book: string, chapter: number): Promise<ChapterResult>

@@ -266,7 +266,7 @@ export function App(): React.JSX.Element {
       <header className="toolbar">
         <div className="brand">
           <img src={state.theme === 'light' ? logoDark : logoLight} alt="" width={28} height={28} />
-          Song and Scripture
+          Lampstand
         </div>
         <div className="toolbar-actions">
           <div className="alert-wrap">

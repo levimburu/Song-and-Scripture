@@ -2,7 +2,7 @@ import { IconPhotoPlus, IconTrash } from '@tabler/icons-react'
 import defaultLogo from './assets/logo-screen.png'
 
 interface Props {
-  /** The church's own logo, or null when the Song and Scripture logo is in use. */
+  /** The church's own logo, or null when the Lampstand logo is in use. */
   logo: string | null
   onChoose: () => void
   onRemove: () => void
@@ -15,7 +15,7 @@ export function LogoMenu({ logo, onChoose, onRemove }: Props): React.JSX.Element
       <div className="logo-preview">
         <img src={logo ?? defaultLogo} alt="" />
       </div>
-      <span className="muted">{logo ? 'Showing your church logo.' : 'Showing the Song and Scripture logo. Add your own to replace it.'}</span>
+      <span className="muted">{logo ? 'Showing your church logo.' : 'Showing the Lampstand logo. Add your own to replace it.'}</span>
       <div className="popover-actions">
         <button className="btn small primary" onClick={onChoose}>
           <IconPhotoPlus size={14} /> {logo ? 'Change logo…' : 'Add your logo…'}

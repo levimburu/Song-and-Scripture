@@ -1,4 +1,4 @@
-# Song and Scripture
+# Lampstand
 
 Church presentation software for displaying Bible verses, song lyrics and video on screens during services. Built to work offline on modest hardware.
 

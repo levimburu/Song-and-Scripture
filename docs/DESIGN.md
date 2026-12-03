@@ -1,4 +1,4 @@
-# Song and Scripture: Design
+# Lampstand: Design
 
 Agreed on 25 November 2026. The mockups discussed in the planning chat are the target. Build to match them, and compare real screenshots against them at each milestone.
 

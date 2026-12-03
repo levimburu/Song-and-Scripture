@@ -1,4 +1,4 @@
--- Song and Scripture: licensing schema (Postgres / Neon)
+-- Lampstand: licensing schema (Postgres / Neon)
 -- Safe to run more than once.
 
 create table if not exists churches (

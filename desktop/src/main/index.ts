@@ -1,7 +1,6 @@
-import { app, BrowserWindow, dialog, ipcMain, nativeImage, net, powerSaveBlocker, protocol, screen } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, nativeImage, powerSaveBlocker, protocol, screen } from 'electron'
 import { readFile, stat } from 'node:fs/promises'
 import { basename, join } from 'node:path'
-import { pathToFileURL } from 'node:url'
 import { IPC } from '../shared/ipc'
 import { sanitizeStyle } from '../shared/style'
 import { isLogoUrl, isMediaUrl, MEDIA_PROTOCOL } from '../shared/media'
@@ -9,6 +8,7 @@ import { createLogoStore, type LogoStore } from './logoStore'
 import { createBibleStore, type BibleStore } from './bibleStore'
 import { createOnlineBibles, type OnlineBibles } from './onlineBibles'
 import { createMediaStore, type MediaStore } from './mediaStore'
+import { serveFile } from './rangeServe'
 import { DEFAULT_OUTPUT, type DisplayInfo, type MediaCommand, type MediaStatus, type OutputState } from '../shared/types'
 
 // Must run before the app is ready so videos can stream and seek from local files.
@@ -403,8 +403,7 @@ function registerMediaProtocol(): void {
     const url = new URL(request.url)
     const name = basename(decodeURIComponent(url.pathname))
     const folder = url.hostname === 'logo' ? logoStore.dir : mediaStore.dir
-    const file = pathToFileURL(join(folder, name)).toString()
-    return net.fetch(file, { headers: request.headers, bypassCustomProtocolHandlers: true })
+    return serveFile(join(folder, name), request.headers.get('range'))
   })
 }
 

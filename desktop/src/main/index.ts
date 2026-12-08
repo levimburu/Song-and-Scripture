@@ -9,6 +9,7 @@ import { createBibleStore, type BibleStore } from './bibleStore'
 import { createOnlineBibles, type OnlineBibles } from './onlineBibles'
 import { createMediaStore, type MediaStore } from './mediaStore'
 import { serveFile } from './rangeServe'
+import { startUpdater } from './updater'
 import { DEFAULT_OUTPUT, type DisplayInfo, type MediaCommand, type MediaStatus, type OutputState } from '../shared/types'
 
 // Must run before the app is ready so videos can stream and seek from local files.
@@ -445,6 +446,7 @@ void app.whenReady().then(() => {
   registerScreenEvents()
   createOperatorWindow()
   showSplash()
+  startUpdater(() => operatorWindow)
   // A projector already plugged in at start: open the output on it without a click.
   if (findSecondaryDisplay() !== null) {
     wantOutput = true

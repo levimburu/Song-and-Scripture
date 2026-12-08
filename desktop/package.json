@@ -1,6 +1,6 @@
 {
   "name": "song-and-scripture-desktop",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "Church presentation software for Bible verses, song lyrics and video. Works offline.",
   "main": "./out/main/index.js",
@@ -41,7 +41,8 @@
     "@fontsource/playfair-display": "^5.3.0",
     "@fontsource/poppins": "^5.3.0",
     "@fontsource/roboto": "^5.3.0",
-    "@fontsource/source-sans-3": "^5.3.1"
+    "@fontsource/source-sans-3": "^5.3.1",
+    "electron-updater": "^6.8.11"
   },
   "author": "Levi Weru Mburu",
   "homepage": "https://github.com/levimburu/Song-and-Scripture",
@@ -79,6 +80,14 @@
     "mac": {
       "icon": "resources/icon.icns",
       "category": "public.app-category.productivity"
-    }
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "levimburu",
+        "repo": "Song-and-Scripture",
+        "releaseType": "release"
+      }
+    ]
   }
 }
